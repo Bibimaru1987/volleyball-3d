@@ -195,15 +195,72 @@
     transition: all 0.35s ease;
   }
 
-  /* Quick Utility Strip */
+  /* Full-width Commentary Bar + Separate Right-Aligned Compact Controls */
   .util-strip {
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    max-width: 720px;
+    gap: 4px;
+  }
+  /* Right-edge collapsible utility drawer (tucked away by default so court is unobstructed) */
+  .quick-drawer {
+    position: fixed;
+    right: 0;
+    top: calc(env(safe-area-inset-top, 0px) + 98px);
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    pointer-events: none;
+  }
+  .drawer-toggle-btn {
+    pointer-events: auto;
+    width: 24px;
+    height: 36px;
+    border-radius: 10px 0 0 10px;
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid var(--panel-border);
+    border-right: none;
+    color: #cbd5e1;
+    font-size: 11px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: -3px 4px 12px rgba(0, 0, 0, 0.35);
+    padding: 0;
+    line-height: 1;
+  }
+  .quick-controls {
     pointer-events: auto;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    max-width: 720px;
-    gap: 6px;
+    gap: 5px;
+    padding: 4px 8px 4px 6px;
+    background: rgba(15, 23, 42, 0.90);
+    border: 1px solid var(--panel-border);
+    border-right: none;
+    border-radius: 0;
+    max-width: 0;
+    opacity: 0;
+    padding-left: 0;
+    padding-right: 0;
+    border-width: 0;
+    overflow: hidden;
+    transition: max-width 0.22s ease, opacity 0.18s ease, padding 0.22s ease;
+  }
+  .quick-drawer.open .quick-controls {
+    max-width: 280px;
+    opacity: 1;
+    padding: 4px 8px 4px 6px;
+    border-width: 1px 0 1px 1px;
+  }
+  .quick-drawer.open .drawer-toggle-btn {
+    background: rgba(30, 41, 59, 0.92);
+    color: #f8fafc;
   }
 
   /* Lightweight performance mode: disable expensive GPU backdrop-filter readback */
@@ -242,9 +299,9 @@
   }
 
   .commentary-pill {
-    flex: 1;
-    min-width: 0;
-    background: rgba(15, 23, 42, 0.78);
+    pointer-events: auto;
+    width: 100%;
+    background: rgba(15, 23, 42, 0.80);
     backdrop-filter: blur(8px);
     border: 1px solid var(--panel-border);
     border-radius: 999px;
@@ -252,6 +309,7 @@
     font-size: 12px;
     font-weight: 600;
     color: #e2e8f0;
+    text-align: center;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -405,14 +463,32 @@
   }
   .serve-gauge-sweet {
     position: absolute;
-    left: 76%;
-    width: 18%;
+    left: 71.5%;
+    width: 17%;
     top: 0;
     bottom: 0;
-    background: rgba(16, 185, 129, 0.45);
-    border-left: 2px solid #34d399;
-    border-right: 2px solid #34d399;
+    /* Gradient ONLY inside the JUST sweet-spot zone: green edges -> golden 90% -> bright white-gold 100% center (80%) */
+    background: linear-gradient(90deg,
+      rgba(16, 185, 129, 0.28) 0%,
+      rgba(52, 211, 153, 0.62) 25%,
+      rgba(253, 224, 71, 0.95) 50%,
+      rgba(52, 211, 153, 0.62) 75%,
+      rgba(16, 185, 129, 0.28) 100%
+    );
+    border-left: 1.5px solid rgba(52, 211, 153, 0.85);
+    border-right: 1.5px solid rgba(52, 211, 153, 0.85);
     z-index: 2;
+  }
+  .serve-gauge-sweet::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    transform: translateX(-50%);
+    background: #ffffff;
+    box-shadow: 0 0 6px #ffffff;
   }
   .serve-gauge-fill {
     position: relative;
@@ -421,7 +497,7 @@
     width: 0%;
     border-radius: 999px;
     background: #facc15;
-    transition: width 0.03s linear;
+    transition: width 0.025s linear;
   }
   .serve-gauge-label {
     font-size: 12px;
@@ -854,16 +930,23 @@
 
   <div class="util-strip">
     <div class="commentary-pill" id="commentary">小学生ルール（16×8m・ネット2.0m・フリーポジション）試合開始！</div>
-    <button class="diff-btn-pill" id="btn-diff" title="難易度を変更">かんたん</button>
-    <button class="perf-btn-pill" id="btn-perf" title="描画負荷モード切替（軽量／標準）">⚡軽量</button>
-    <button class="icon-btn" id="btn-sound" title="効果音オン/オフ">🔊</button>
-    <button class="icon-btn" id="btn-rules" title="ルール＆操作ガイド">📋</button>
   </div>
 
   <div class="touch-cue-pill" id="touch-cue"></div>
   <div class="toss-timer-wrap" id="toss-timer-wrap">
     <div class="toss-timer-track"><div class="toss-timer-fill" id="toss-timer-fill"></div></div>
     <span class="toss-quality-badge" id="toss-quality-badge">精度 100% (3.0s)</span>
+  </div>
+</div>
+
+<!-- Right-Edge Collapsible Quick Controls Drawer -->
+<div class="quick-drawer" id="quick-drawer">
+  <button type="button" class="drawer-toggle-btn" id="btn-drawer-toggle" title="メニュー開閉" aria-label="メニュー開閉">◀</button>
+  <div class="quick-controls">
+    <button class="diff-btn-pill" id="btn-diff" title="難易度を変更">かんたん</button>
+    <button class="perf-btn-pill" id="btn-perf" title="描画負荷モード切替（軽量／標準）">⚡軽量</button>
+    <button class="icon-btn" id="btn-sound" title="効果音オン/オフ">🔊</button>
+    <button class="icon-btn" id="btn-rules" title="ルール＆操作ガイド">📋</button>
   </div>
 </div>
 
@@ -889,7 +972,6 @@
       <button class="btn-primary" id="btn-rally">🏐 サーブ / ラリー開始</button>
       <button class="btn-sec" id="btn-auto">オート: OFF</button>
       <button class="btn-sec" id="btn-pos">フリー配置</button>
-      <button class="btn-sec" id="btn-to">TO(2)</button>
     </div>
   </div>
 </div>
@@ -915,7 +997,7 @@
       <button class="modal-close" data-close="modal-rules">✕</button>
     </div>
     <ul class="rule-list">
-      <li><strong>3段階難易度＆サーブ操作</strong>：起動時または上部バッジから<strong>かんたん／ノーマル／ハード</strong>を切り替え可能。相手コートを長押ししてゲージを合わせ、離してサーブを打ちます。</li>
+      <li><strong>3段階難易度＆サーブ操作</strong>：起動時または上部バッジから<strong>かんたん／ノーマル／ハード</strong>を切り替え可能。相手コートを1回目タップで狙う場所を決め、2回目タップでゲージを合わせてサーブを打ちます。</li>
       <li><strong>統一タイミングリング（レシーブ＆アタック）</strong>：縮小リングが内側の緑リングと重なる瞬間（オレンジ→水色グッド→緑ジャスト）にタップ！レシーブ／カバーでグッド以上ならミス失点を防ぎつつ返球精度が上がります。</li>
       <li><strong>無段階トス評価＆アタッカーの開き助走</strong>：返球精度に応じてセッターのスロー時間が変化し、難易度別の上限時間に対する残り時間でトス精度（0〜100%）が決まります。アタッカーが助走位置まで開いて打点へ入れれば威力が上がります。</li>
       <li><strong>ブロック・ワンタッチ・二段トス</strong>：実際にネット際にいるブロッカーだけがブロック／ワンタッチ（威力減衰）を行います。セッターが1本目を取った時や追えない深い乱れ球は、味方が対角やセンターへ二段トスを上げます。</li>
@@ -931,10 +1013,10 @@
     <div class="modal-header">
       <div class="modal-title">🏐 難易度を選んで試合開始</div>
     </div>
-    <p class="modal-desc">対戦相手の強さ・ブロックフォロー率・タイミング判定の厳しさを選んでください（試合中でも上部の難易度バッジから変更できます）。</p>
+    <p class="modal-desc">対戦相手の強さ・ブロックフォロー率・タイミング判定の厳しさを選んでください（試合中でも右端のメニューから変更できます）。</p>
     <div class="diff-grid">
       <button class="diff-card easy" data-diff="easy">
-        <div class="diff-card-title"><span>🌱 かんたん</span><span style="color:#34d399;font-size:12px;">現在のバランス</span></div>
+        <div class="diff-card-title"><span>🌱 かんたん</span><span style="color:#34d399;font-size:12px;">練習試合レベル</span></div>
         <div class="diff-card-desc">スロー時間が長く、レシーブ判定も広め。まずは操作や戦術を楽しみたい方向け。</div>
       </button>
       <button class="diff-card normal" data-diff="normal">
@@ -1027,7 +1109,7 @@
         conv.buffer = irBuf;
         const revFilter = ctx.createBiquadFilter();
         revFilter.type = 'lowpass';
-        revFilter.frequency.value = 3400;
+        revFilter.frequency.value = 2500;
         conv.connect(revFilter);
         revFilter.connect(comp);
         this.reverb = conv;
@@ -1143,11 +1225,52 @@
       let slapFreq = 950, slapQ = 1.2, slapDur = 0.028, slapVol = 0.24, wet = 0.24;
       let crackFreq = 0, crackVol = 0;
 
-      if (kind === 'spike') {
-        f0 = 230; f1 = 64; bodyDur = 0.125; bodyVol = 0.56;
-        ringF0 = 430; ringF1 = 165; ringVol = 0.19;
-        slapFreq = 1850; slapQ = 1.3; slapDur = 0.026; slapVol = 0.52; wet = 0.42;
-        crackFreq = 3900; crackVol = 0.28;
+      if (kind === 'power_spike') {
+        // Loud, punchy, non-shrill "ズバーンッ!!" power-spike smash (bandwidth-compensated noise + phone-audible kick)
+        // 1) Solid punch kick (fast 22ms drop to 82Hz so mobile speakers reproduce the impact clearly without "ポン")
+        const kick = ctx.createOscillator();
+        const kickG = ctx.createGain();
+        kick.type = 'triangle';
+        kick.frequency.setValueAtTime(195 * jit, now);
+        kick.frequency.exponentialRampToValueAtTime(82, now + 0.022);
+        kick.frequency.exponentialRampToValueAtTime(58, now + 0.12);
+        kickG.gain.setValueAtTime(0.001, now);
+        kickG.gain.linearRampToValueAtTime(0.76, now + 0.002);
+        kickG.gain.exponentialRampToValueAtTime(0.0008, now + 0.13);
+        kick.connect(kickG);
+        this._route(kickG, 0.42);
+        kick.start(now);
+        kick.stop(now + 0.14);
+
+        // 2) Heavy low-mid thud ("ズッ!") — gain-compensated for lowpass filter energy loss
+        this._noiseBurst(now, 0.085, 'lowpass', 680 * jit, 1.1, 2.3, 0.50);
+
+        // 3) Loud, meaty palm-on-leather crack ("バシッ!") in 1350Hz vocal-presence band (zero high-end screech)
+        this._noiseBurst(now, 0.055, 'bandpass', 1350 * jit, 0.68, 2.5, 0.65);
+        this._noiseBurst(now, 0.022, 'bandpass', 2250 * jit, 1.0, 1.6, 0.48);
+
+        // 4) Resonant gymnasium "バーンッ!!" echo tail
+        this._noiseBurst(now + 0.012, 0.175, 'bandpass', 820 * jit, 0.6, 1.9, 0.80);
+        return;
+      } else if (kind === 'spike') {
+        // Crisp, clear volleyball "バシッ!" spike
+        const kick = ctx.createOscillator();
+        const kickG = ctx.createGain();
+        kick.type = 'triangle';
+        kick.frequency.setValueAtTime(185 * jit, now);
+        kick.frequency.exponentialRampToValueAtTime(88, now + 0.022);
+        kickG.gain.setValueAtTime(0.001, now);
+        kickG.gain.linearRampToValueAtTime(0.52, now + 0.002);
+        kickG.gain.exponentialRampToValueAtTime(0.0008, now + 0.085);
+        kick.connect(kickG);
+        this._route(kickG, 0.30);
+        kick.start(now);
+        kick.stop(now + 0.095);
+
+        this._noiseBurst(now, 0.055, 'lowpass', 650 * jit, 1.0, 1.4, 0.36);
+        this._noiseBurst(now, 0.036, 'bandpass', 1420 * jit, 0.78, 1.55, 0.46);
+        this._noiseBurst(now, 0.016, 'bandpass', 2350 * jit, 1.05, 0.95, 0.36);
+        return;
       } else if (kind === 'serve') {
         f0 = 205; f1 = 78; bodyDur = 0.105; bodyVol = 0.44;
         ringF0 = 390; ringF1 = 175; ringVol = 0.14;
@@ -1398,16 +1521,16 @@
     hard: {
       label: 'ハード',
       badgeBg: 'rgba(220, 38, 38, 0.92)',
-      oppStatBonus: 16,
-      oppBlockCoverSave: 0.74,
-      oppCoverSave: 0.85,
-      oppTossBonus: 0.20,
-      oppSpikeSpeed: 14.5,
-      digMinDur: 0.44,
-      oppServeBonus: 0.24,
-      slowMoMult: 0.58,
-      justSec: 0.095,
-      goodSec: 0.20,
+      oppStatBonus: 22,
+      oppBlockCoverSave: 0.80,
+      oppCoverSave: 0.89,
+      oppTossBonus: 0.24,
+      oppSpikeSpeed: 15.6,
+      digMinDur: 0.40,
+      oppServeBonus: 0.28,
+      slowMoMult: 0.56,
+      justSec: 0.09,
+      goodSec: 0.19,
       protectOnGood: true
     }
   };
@@ -1526,12 +1649,10 @@
     serving: 'my',
     myServeIdx: 0,
     oppServeIdx: 0,
-    toLeft: 2,
     stoTriggered: false,
     momentum: 0,
     defense: 'w_form',
     offense: 'balance',
-    servePower: false,
     autoPlay: false,
     difficulty: 'easy',
     spectatorMode: false,
@@ -1582,7 +1703,6 @@
     State.serving = 'my';
     State.myServeIdx = 0;
     State.oppServeIdx = 0;
-    State.toLeft = 2;
     State.stoTriggered = false;
     State.momentum = 0;
     State.phase = 'ready';
@@ -1611,7 +1731,6 @@
     State.setNum += 1;
     State.scoreMy = 0;
     State.scoreOpp = 0;
-    State.toLeft = 2;
     State.stoTriggered = false;
     State.momentum = 0;
     State.serving = (State.setNum % 2 === 1) ? 'my' : 'opp';
@@ -1635,8 +1754,59 @@
   // 3. THREE.JS 3D GYMNASIUM, INTERACTIVE 3D MARKERS & RAYCASTER
   // =========================================================
   let scene, camera, renderer, ballMesh, ballShadow, landingRing, digTapSprite, coverTapSprite, digPulseRing, trailLine, trailPosAttr;
+  let powerBallAura, powerBallComet, powerImpactRing, tapShockwaveOuter, tapShockwaveInner;
   let hemiLight, dirLight, windowFill, lamp1, lamp2;
   const TRAIL_MAX_PTS = 22;
+  // Pre-allocated scratch vectors for zero-GC per-frame calculations
+  const _tmpVecA = new THREE.Vector3();
+  const _tmpVecB = new THREE.Vector3();
+  const _tmpVecC = new THREE.Vector3();
+
+  function syncRendererPixelRatio() {
+    if (!renderer) return;
+    const dpr = window.devicePixelRatio || 1;
+    renderer.setPixelRatio(State.litePerf ? Math.min(dpr, 1.25) : Math.min(dpr, 1.75));
+  }
+
+  function clearPowerBallFx() {
+    animState.powerBallFx = false;
+    if (powerBallAura) powerBallAura.visible = false;
+    if (powerBallComet) powerBallComet.visible = false;
+  }
+
+  function clearTrail() {
+    animState.trailCount = 0;
+    if (trailLine && trailLine.geometry) trailLine.geometry.setDrawRange(0, 0);
+  }
+
+  function pushTrailPoint(pos) {
+    if (!trailPosAttr) return;
+    const arr = trailPosAttr.array;
+    let cnt = animState.trailCount || 0;
+    if (cnt >= TRAIL_MAX_PTS) {
+      arr.copyWithin(0, 3, TRAIL_MAX_PTS * 3);
+      cnt = TRAIL_MAX_PTS - 1;
+    }
+    const i3 = cnt * 3;
+    arr[i3] = pos.x;
+    arr[i3 + 1] = pos.y;
+    arr[i3 + 2] = pos.z;
+    animState.trailCount = cnt + 1;
+    trailPosAttr.needsUpdate = true;
+    trailLine.geometry.setDrawRange(0, animState.trailCount);
+  }
+
+  function commitServeAim() {
+    const sa = animState.serveAim;
+    if (!sa || !sa.active) return false;
+    const aimCopy = sa.targetPos.clone();
+    const q = sa.quality01;
+    cancelServeAim();
+    if (State.phase === 'ready' && State.serving === 'my') {
+      startRally(aimCopy, q);
+    }
+    return true;
+  }
   let tossMarkersGroup = null;
   let tossHitMeshes = [];
   const raycaster = new THREE.Raycaster();
@@ -1646,8 +1816,16 @@
   const animState = {
     ballPos: new THREE.Vector3(0, 1.2, 8.2),
     ballArc: null,
-    trailPoints: [],
+    trailCount: 0,
     digPulse: 0,
+    powerBallFx: false,
+    powerImpactPulse: 0,
+    powerImpactDir: new THREE.Vector3(0, -0.25, -1),
+    tapShockPulse: 0,
+    tapShockDir: new THREE.Vector3(0, -0.25, -1),
+    prevBallPos: new THREE.Vector3(0, 1.2, 6),
+    lastImpactVel: new THREE.Vector3(0, -6.5, -5.0),
+    deadBall: null,
     camTheta: 0.0,
     camPhi: Math.PI / 4,
     camRadius: 19.8,
@@ -2514,11 +2692,10 @@
     updateCameraTransform();
 
     renderer = new THREE.WebGLRenderer({
-      antialias: !State.isMobileDevice,
+      antialias: true,
       powerPreference: 'high-performance'
     });
-    const initDpr = window.devicePixelRatio || 1;
-    renderer.setPixelRatio(State.litePerf ? Math.min(initDpr, 1.0) : Math.min(initDpr, 1.5));
+    syncRendererPixelRatio();
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.shadowMap.enabled = !State.litePerf;
     renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -2561,6 +2738,7 @@
 
     // Varnished maple parquet gymnasium floor
     const woodTex = makeWoodTexture();
+    woodTex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     const woodRough = makeWoodRoughnessTexture();
     const gymFloor = new THREE.Mesh(
       new THREE.PlaneGeometry(31, 38),
@@ -2796,6 +2974,180 @@
     ballMesh.position.copy(animState.ballPos);
     scene.add(ballMesh);
 
+    // Lightweight Power Spike / Power Serve 3D visual effects (zero extra lights, 3 tiny additive objects)
+    const auraCanvas = document.createElement('canvas');
+    auraCanvas.width = 64; auraCanvas.height = 64;
+    const actx = auraCanvas.getContext('2d');
+    const agrad = actx.createRadialGradient(32, 32, 2, 32, 32, 31);
+    agrad.addColorStop(0.0, 'rgba(255, 255, 235, 1.0)');
+    agrad.addColorStop(0.28, 'rgba(255, 196, 46, 0.92)');
+    agrad.addColorStop(0.62, 'rgba(255, 86, 16, 0.52)');
+    agrad.addColorStop(1.0, 'rgba(255, 30, 0, 0.0)');
+    actx.fillStyle = agrad;
+    actx.fillRect(0, 0, 64, 64);
+    const auraTex = new THREE.CanvasTexture(auraCanvas);
+    powerBallAura = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: auraTex,
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    }));
+    powerBallAura.scale.set(0.92, 0.92, 1);
+    powerBallAura.visible = false;
+    scene.add(powerBallAura);
+
+    const cometCanvas = document.createElement('canvas');
+    cometCanvas.width = 16; cometCanvas.height = 64;
+    const cctx = cometCanvas.getContext('2d');
+    const cgrad = cctx.createLinearGradient(0, 0, 0, 64);
+    cgrad.addColorStop(0.0, 'rgba(255, 250, 210, 0.95)');
+    cgrad.addColorStop(0.32, 'rgba(255, 138, 24, 0.72)');
+    cgrad.addColorStop(0.75, 'rgba(239, 68, 68, 0.25)');
+    cgrad.addColorStop(1.0, 'rgba(239, 68, 68, 0.0)');
+    cctx.fillStyle = cgrad;
+    cctx.fillRect(0, 0, 16, 64);
+    const cometTex = new THREE.CanvasTexture(cometCanvas);
+    const cometGeo = new THREE.ConeGeometry(0.20, 1.45, 12, 1, true);
+    cometGeo.translate(0, -0.725, 0);
+    cometGeo.rotateX(Math.PI / 2); // Tip at origin, tail extends along -Z
+    powerBallComet = new THREE.Mesh(cometGeo, new THREE.MeshBasicMaterial({
+      map: cometTex,
+      transparent: true,
+      opacity: 0.88,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    }));
+    powerBallComet.visible = false;
+    scene.add(powerBallComet);
+
+    // Procedural translucent white radial-streak air-blast shockwave ring texture (100% original Canvas2D)
+    const makeRadialShockwaveTexture = () => {
+      const sz = 256;
+      const c = document.createElement('canvas');
+      c.width = sz; c.height = sz;
+      const ctx = c.getContext('2d');
+      const cx = sz * 0.5, cy = sz * 0.5, maxR = sz * 0.49;
+      ctx.clearRect(0, 0, sz, sz);
+
+      // Soft translucent hollow-center white mist ring base
+      const baseGrad = ctx.createRadialGradient(cx, cy, maxR * 0.38, cx, cy, maxR * 0.96);
+      baseGrad.addColorStop(0.0, 'rgba(255, 255, 255, 0.0)');
+      baseGrad.addColorStop(0.24, 'rgba(240, 249, 255, 0.11)');
+      baseGrad.addColorStop(0.45, 'rgba(255, 255, 255, 0.16)');
+      baseGrad.addColorStop(0.75, 'rgba(224, 242, 254, 0.06)');
+      baseGrad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+      ctx.fillStyle = baseGrad;
+      ctx.fillRect(0, 0, sz, sz);
+
+      // Layered 360-degree crisp radial air-blast streaks (deterministic PRNG)
+      let seed = 9173;
+      const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.globalCompositeOperation = 'lighter';
+      const streakCount = 156;
+      for (let i = 0; i < streakCount; i++) {
+        const ang = (i / streakCount) * Math.PI * 2 + (rnd() - 0.5) * 0.045;
+        const rIn = maxR * (0.37 + rnd() * 0.13);
+        const rOut = maxR * (0.72 + rnd() * 0.27);
+        const halfSpread = 0.012 + rnd() * 0.026;
+        const alpha = 0.07 + rnd() * 0.23;
+
+        ctx.save();
+        ctx.rotate(ang);
+        const lg = ctx.createLinearGradient(rIn, 0, rOut, 0);
+        lg.addColorStop(0.0, 'rgba(255, 255, 255, 0.0)');
+        lg.addColorStop(0.26, `rgba(255, 255, 255, ${alpha.toFixed(3)})`);
+        lg.addColorStop(0.62, `rgba(232, 246, 255, ${(alpha * 0.52).toFixed(3)})`);
+        lg.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.moveTo(rIn, -rIn * halfSpread * 0.55);
+        ctx.lineTo(rOut, -rOut * halfSpread * 1.15);
+        ctx.lineTo(rOut, rOut * halfSpread * 1.15);
+        ctx.lineTo(rIn, rIn * halfSpread * 0.55);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // Carve a crisp clean hollow center so the ball stays 100% clear inside the blast ring
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      const hole = ctx.createRadialGradient(cx, cy, maxR * 0.24, cx, cy, maxR * 0.45);
+      hole.addColorStop(0.0, 'rgba(0, 0, 0, 1.0)');
+      hole.addColorStop(0.65, 'rgba(0, 0, 0, 0.72)');
+      hole.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+      ctx.fillStyle = hole;
+      ctx.beginPath();
+      ctx.arc(cx, cy, maxR * 0.46, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    };
+    const shockwaveTex = makeRadialShockwaveTexture();
+
+    powerImpactRing = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.05, 1.05),
+      new THREE.MeshBasicMaterial({
+        map: shockwaveTex,
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        toneMapped: false
+      })
+    );
+    powerImpactRing.visible = false;
+    scene.add(powerImpactRing);
+
+    // Translucent white radial-streak circular shockwave on 80%+ Power Spike tap
+    tapShockwaveOuter = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.25, 1.25),
+      new THREE.MeshBasicMaterial({
+        map: shockwaveTex,
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        depthTest: false,
+        toneMapped: false
+      })
+    );
+    tapShockwaveOuter.renderOrder = 25;
+    tapShockwaveOuter.visible = false;
+    scene.add(tapShockwaveOuter);
+
+    tapShockwaveInner = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.92, 0.92),
+      new THREE.MeshBasicMaterial({
+        map: shockwaveTex,
+        color: 0xe0f2fe,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        depthTest: false,
+        toneMapped: false
+      })
+    );
+    tapShockwaveInner.renderOrder = 26;
+    tapShockwaveInner.visible = false;
+    scene.add(tapShockwaveInner);
+
     if (!sharedShadowTex) sharedShadowTex = makeShadowTexture();
     ballShadow = new THREE.Mesh(
       new THREE.PlaneGeometry(0.56, 0.56),
@@ -2884,7 +3236,7 @@
     );
     const spkShrink = new THREE.Mesh(
       new THREE.RingGeometry(0.46, 0.56, 32),
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.96, depthTest: false })
+      new THREE.MeshBasicMaterial({ color: 0xe60012, side: THREE.DoubleSide, transparent: true, opacity: 1.0, depthTest: false, toneMapped: false })
     );
     spkTarget.renderOrder = 20;
     spkShrink.renderOrder = 21;
@@ -2903,7 +3255,7 @@
     digTarget.position.y = 0.035;
     const digShrink = new THREE.Mesh(
       new THREE.RingGeometry(0.72, 0.86, 32),
-      new THREE.MeshBasicMaterial({ color: 0xec4899, side: THREE.DoubleSide, transparent: true, opacity: 0.96 })
+      new THREE.MeshBasicMaterial({ color: 0xe60012, side: THREE.DoubleSide, transparent: true, opacity: 1.0, toneMapped: false })
     );
     digShrink.rotation.x = -Math.PI / 2;
     digShrink.position.y = 0.041;
@@ -2956,17 +3308,18 @@
         zone: 'DUMP', x: 0.0, y: 0.72, z: -2.45,
         title: `ツーアタック #${setter.num}`,
         sub: State.oppDefense === 'deep' ? '前空き・有効!' : '奇襲',
-        color: 0xa855f7,
-        bg: 'rgba(126,34,206,0.94)'
+        color: 0xe60012,
+        bg: 'rgba(185,28,28,0.96)'
       }
     };
 
     allowedZones.forEach(zKey => {
       const sp = allSpecs[zKey];
       if (!sp) return;
+      const isDumpZone = (sp.zone === 'DUMP');
       const floorDisc = new THREE.Mesh(
         new THREE.CircleGeometry(0.95, 28),
-        new THREE.MeshBasicMaterial({ color: sp.color, transparent: true, opacity: 0.34, side: THREE.DoubleSide })
+        new THREE.MeshBasicMaterial({ color: sp.color, transparent: true, opacity: isDumpZone ? 0.56 : 0.36, side: THREE.DoubleSide, toneMapped: false })
       );
       floorDisc.rotation.x = -Math.PI / 2;
       floorDisc.position.set(sp.x, 0.03, sp.z);
@@ -2975,8 +3328,8 @@
       tossHitMeshes.push(floorDisc);
 
       const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.88, 1.05, 28),
-        new THREE.MeshBasicMaterial({ color: sp.color, transparent: true, opacity: 0.92, side: THREE.DoubleSide })
+        new THREE.RingGeometry(0.88, 1.08, 28),
+        new THREE.MeshBasicMaterial({ color: sp.color, transparent: true, opacity: 1.0, side: THREE.DoubleSide, toneMapped: false })
       );
       ring.rotation.x = -Math.PI / 2;
       ring.position.set(sp.x, 0.035, sp.z);
@@ -2985,7 +3338,7 @@
 
       const orb = new THREE.Mesh(
         new THREE.SphereGeometry(0.42, 18, 14),
-        new THREE.MeshBasicMaterial({ color: sp.color, transparent: true, opacity: 0.62 })
+        new THREE.MeshBasicMaterial({ color: sp.color, transparent: true, opacity: isDumpZone ? 0.88 : 0.66, toneMapped: false })
       );
       orb.position.set(sp.x, sp.y, sp.z);
       orb.userData = { tossZone: sp.zone, pulseMarker: true };
@@ -3092,16 +3445,36 @@
       const res = evaluateReceiveTiming(BALANCE.attackTimingSweetT);
       Rally.spikeTimingAcc = res.acc;
       if (animState.spikeTimingGroup) animState.spikeTimingGroup.visible = false;
-      if (res.tier === 'just') {
+      const tapPct = Math.round(res.acc * 100);
+      if (res.acc >= 0.80) {
         Rally.spikeTimingLabel = 'just';
-        Sound.digBoost();
+        // Skip loud digBoost chime so the upcoming "ズバーンッ!!" power_spike impact rings out 100% cleanly!
         triggerGreenPulse(Rally.ballTargetPos);
-        setTouchCue('⚡ ジャストミート！アタック精度＆威力 大幅UP！', 'boosted');
-      } else if (res.tier === 'good') {
+        if (tapShockwaveOuter && tapShockwaveInner) {
+          const hitAim = new THREE.Vector3(
+            THREE.MathUtils.clamp(-Rally.ballTargetPos.x * 0.45, -2.5, 2.5),
+            0.75,
+            -4.8
+          );
+          tapShockwaveOuter.position.copy(Rally.ballTargetPos);
+          tapShockwaveInner.position.copy(Rally.ballTargetPos);
+          tapShockwaveOuter.lookAt(hitAim);
+          tapShockwaveInner.lookAt(hitAim);
+          animState.tapShockDir.subVectors(hitAim, Rally.ballTargetPos).normalize();
+          tapShockwaveOuter.scale.set(0.48, 0.48, 1);
+          tapShockwaveInner.scale.set(0.38, 0.38, 1);
+          tapShockwaveOuter.material.opacity = 0.46;
+          tapShockwaveInner.material.opacity = 0.30;
+          tapShockwaveOuter.visible = true;
+          tapShockwaveInner.visible = true;
+          animState.tapShockPulse = 1.0;
+        }
+        setTouchCue(`🔥 超強烈ジャストミート(${tapPct}%)！威力＆球速MAX！`, 'boosted');
+      } else if (res.tier === 'just' || res.tier === 'good') {
         Rally.spikeTimingLabel = 'good';
         Sound.digBoost();
         triggerGreenPulse(Rally.ballTargetPos);
-        setTouchCue('✨ ナイスタイミング！アタック精度UP！', 'boosted');
+        setTouchCue(`✨ ナイスタイミング(${tapPct}%)！アタック精度UP！`, 'boosted');
       } else {
         Rally.spikeTimingLabel = 'early';
         setTouchCue('タイミング早すぎ！通常アタック', '');
@@ -3146,9 +3519,10 @@
     const targetSec = dur * sweetT;
     const errSec = Math.abs(elapsed - targetSec);
     if (errSec <= dCfg.justSec || (elapsed >= targetSec && elapsed <= dur)) {
-      return { tier: 'just', acc: THREE.MathUtils.clamp(1.0 - (errSec / Math.max(0.05, dCfg.justSec)) * 0.16, 0.84, 1.0), t };
+      const strictAcc = THREE.MathUtils.clamp(1.0 - (errSec / Math.max(0.05, dCfg.justSec)) * 0.20, 0.72, 1.0);
+      return { tier: 'just', acc: strictAcc, t };
     } else if (errSec <= dCfg.goodSec) {
-      return { tier: 'good', acc: THREE.MathUtils.clamp(0.48 + (1 - (errSec - dCfg.justSec) / Math.max(0.04, dCfg.goodSec - dCfg.justSec)) * 0.34, 0.48, 0.82), t };
+      return { tier: 'good', acc: THREE.MathUtils.clamp(0.45 + (1 - (errSec - dCfg.justSec) / Math.max(0.04, dCfg.goodSec - dCfg.justSec)) * 0.33, 0.45, 0.78), t };
     } else {
       return { tier: 'miss', acc: THREE.MathUtils.clamp(0.35 * (1 - (errSec - dCfg.goodSec) / 0.45), 0.0, 0.35), t };
     }
@@ -3242,18 +3616,18 @@
     if (wrap && sa.active) {
       if (camera && renderer) {
         const rect = renderer.domElement.getBoundingClientRect();
-        const anchor = new THREE.Vector3(0, 0.1, 1.85).project(camera);
+        const anchor = _tmpVecA.set(0, 0.1, 1.85).project(camera);
         const ax = rect.left + (anchor.x * 0.5 + 0.5) * rect.width;
         const ay = rect.top + (-anchor.y * 0.5 + 0.5) * rect.height;
         wrap.style.left = ax.toFixed(1) + 'px';
         wrap.style.top = ay.toFixed(1) + 'px';
       }
       wrap.classList.add('show');
-      const barPct = Math.min(100, (sa.phase / 1.08) * 100);
+      const barPct = Math.min(100, (sa.phase / 1.15) * 100);
       fill.style.width = barPct.toFixed(1) + '%';
       fill.style.background = `hsl(${hue}, 86%, 54%)`;
-      lbl.style.color = `hsl(${hue}, 92%, 72%)`;
-      const tag = q >= 0.82 ? '★ジャスト!' : (sa.phase > 1.02 ? '押しすぎ!' : 'チャージ中');
+      lbl.style.color = q >= 0.90 ? '#fef08a' : `hsl(${hue}, 92%, 72%)`;
+      const tag = q >= 0.90 ? '🔥スパイクサーブ! タップ!' : (q >= 0.78 ? '★ジャスト! タップ!' : (sa.phase > 1.02 ? '遅すぎ!' : 'もう一度タップ!'));
       lbl.textContent = `${pct}% ${tag}`;
     }
   }
@@ -3274,6 +3648,12 @@
     let pinchDist = null;
     dom.addEventListener('pointerdown', (e) => {
       Sound.init();
+      const qd = document.getElementById('quick-drawer');
+      if (qd && qd.classList.contains('open')) {
+        qd.classList.remove('open');
+        const tb = document.getElementById('btn-drawer-toggle');
+        if (tb) tb.textContent = '◀';
+      }
       animState.isDragging = true;
       animState.pointerDownPos = { x: e.clientX, y: e.clientY };
       animState.lastPointer = { x: e.clientX, y: e.clientY };
@@ -3288,11 +3668,15 @@
         return;
       }
 
-      // Our serve: press & hold on opponent's court to aim & charge timing!
+      // Our serve: 2-tap system (1st tap on opponent's court locks target & starts gauge; 2nd tap locks gauge & serves!)
       if (State.phase === 'ready' && State.serving === 'my') {
+        const sa = animState.serveAim;
+        if (sa.active) {
+          commitServeAim();
+          return;
+        }
         const pt = raycastCourtPoint(e.clientX, e.clientY);
         if (pt && pt.z <= 0.4 && pt.z >= -9.0 && Math.abs(pt.x) <= 4.8) {
-          const sa = animState.serveAim;
           sa.active = true;
           sa.phase = 0.08;
           sa.rawWave = 0.08;
@@ -3326,21 +3710,7 @@
         return;
       }
 
-      // Slide finger to fine-tune serve target while holding!
-      if (animState.serveAim.active && State.phase === 'ready' && State.serving === 'my') {
-        const pt = raycastCourtPoint(e.clientX, e.clientY);
-        if (pt) {
-          const sa = animState.serveAim;
-          sa.targetPos.set(
-            THREE.MathUtils.clamp(pt.x, -3.75, 3.75),
-            0,
-            THREE.MathUtils.clamp(pt.z, -7.75, -0.85)
-          );
-          if (animState.serveAimGroup) {
-            animState.serveAimGroup.position.set(sa.targetPos.x, 0, sa.targetPos.z);
-          }
-        }
-      }
+      // Target spot is locked on 1st tap in 2-tap serve mode (no accidental drift)
     });
 
     window.addEventListener('pointerup', (e) => {
@@ -3349,12 +3719,6 @@
       if (State.spectatorMode) return;
 
       if (animState.serveAim.active) {
-        const aimCopy = animState.serveAim.targetPos.clone();
-        const q = animState.serveAim.quality01;
-        cancelServeAim();
-        if (State.phase === 'ready' && State.serving === 'my') {
-          startRally(aimCopy, q);
-        }
         return;
       }
 
@@ -3369,7 +3733,6 @@
     window.addEventListener('pointercancel', () => {
       animState.isDragging = false;
       pinchDist = null;
-      if (animState.serveAim.active) cancelServeAim();
     });
 
     // Mouse wheel & 2-finger pinch zoom in Spectator Mode
@@ -3449,8 +3812,8 @@
       : new THREE.Vector3(-1.60, 1.10, -7.98);
     animState.ballPos.copy(srvPos);
     animState.ballArc = null;
-    animState.trailPoints = [];
-    if (trailLine && trailLine.geometry) trailLine.geometry.setDrawRange(0, 0);
+    animState.deadBall = null;
+    clearTrail();
     if (ballMesh) ballMesh.position.copy(srvPos);
     if (landingRing) landingRing.material.opacity = 0;
     if (digTapSprite) digTapSprite.visible = false;
@@ -3725,17 +4088,66 @@
   }
 
   function launchBall(from, to, peakY, speedHint, hitSound, cueMode, onArrive) {
-    if (hitSound !== 'none') Sound.hit(hitSound);
+    const isContinueDrop = (hitSound === 'continue_drop');
+    if (hitSound !== 'none' && !isContinueDrop) Sound.hit(hitSound === 'great_serve' ? 'serve' : hitSound);
     const y0 = from.y;
     const y1 = to.y;
     const horizDist = Math.hypot(to.x - from.x, to.z - from.z);
 
+    const isPowerSpkSound = (hitSound === 'power_spike');
+    const isGreatSrvFx = (hitSound === 'great_serve');
+    animState.deadBall = null;
+    if (!isContinueDrop) {
+      animState.powerBallFx = isPowerSpkSound ? 'power' : (isGreatSrvFx ? 'serve_soft' : false);
+      animState.prevBallPos.copy(from);
+      if (powerBallAura) {
+        powerBallAura.visible = isPowerSpkSound || isGreatSrvFx;
+        if (isPowerSpkSound) {
+          powerBallAura.material.color.setHex(0xffffff);
+          powerBallAura.material.opacity = 0.96;
+          powerBallAura.position.copy(from);
+        } else if (isGreatSrvFx) {
+          powerBallAura.material.color.setHex(0x7dd3fc);
+          powerBallAura.material.opacity = 0.58;
+          powerBallAura.scale.set(0.58, 0.58, 1);
+          powerBallAura.position.copy(from);
+        }
+      }
+      if (powerBallComet) {
+        powerBallComet.visible = isPowerSpkSound;
+        if (isPowerSpkSound) {
+          powerBallComet.position.copy(from);
+          powerBallComet.lookAt(to);
+        }
+      }
+      if ((isPowerSpkSound || isGreatSrvFx) && powerImpactRing) {
+        powerImpactRing.position.copy(from);
+        powerImpactRing.lookAt(to);
+        animState.powerImpactDir.subVectors(to, from).normalize();
+        powerImpactRing.material.color.setHex(isPowerSpkSound ? 0xffffff : 0xe0f2fe);
+        powerImpactRing.scale.set(isPowerSpkSound ? 0.58 : 0.42, isPowerSpkSound ? 0.58 : 0.42, 1);
+        powerImpactRing.material.opacity = isPowerSpkSound ? 0.52 : 0.34;
+        powerImpactRing.visible = true;
+        animState.powerImpactPulse = isPowerSpkSound ? 1.0 : 0.65;
+      }
+      if (trailLine && trailLine.material) {
+        trailLine.material.color.setHex(isPowerSpkSound ? 0xff5500 : (isGreatSrvFx ? 0x38bdf8 : 0xfde047));
+        trailLine.material.opacity = isPowerSpkSound ? 0.95 : (isGreatSrvFx ? 0.82 : 0.65);
+      }
+    }
+
     let dur, vy0;
-    if ((hitSound === 'spike' || hitSound === 'shank' || hitSound === 'none') && peakY <= Math.max(y0, y1) + 0.25) {
+    if (isContinueDrop) {
+      // Exact continuous drop duration & vertical velocity matching incoming flight (zero kink/brake!)
+      dur = THREE.MathUtils.clamp(speedHint || 0.08, 0.035, 0.24);
+      vy0 = (y1 - y0 + 0.5 * GRAVITY * dur * dur) / dur;
+    } else if ((hitSound === 'spike' || isPowerSpkSound || hitSound === 'shank' || hitSound === 'none') && peakY <= Math.max(y0, y1) + 0.25) {
       const targetSpeed = speedHint || 11.0;
       const isShortDrop = (hitSound === 'none');
-      const isShortBlockImpact = (hitSound === 'spike' && cueMode === 'none' && horizDist < 2.2);
-      const minDur = isShortDrop ? 0.11 : (isShortBlockImpact ? 0.08 : ((cueMode === 'dig') ? (getDiffCfg().digMinDur || 0.72) : 0.42));
+      const isShortBlockImpact = ((hitSound === 'spike' || isPowerSpkSound) && cueMode === 'none' && horizDist < 2.2);
+      const minDur = isShortDrop
+        ? 0.11
+        : (isShortBlockImpact ? 0.08 : ((cueMode === 'dig') ? (getDiffCfg().digMinDur || 0.72) : (isPowerSpkSound ? 0.30 : 0.42)));
       dur = THREE.MathUtils.clamp(horizDist / targetSpeed, minDur, isShortDrop ? 0.16 : 1.15);
       vy0 = (y1 - y0 + 0.5 * GRAVITY * dur * dur) / dur;
     } else {
@@ -3752,9 +4164,9 @@
       vy0: vy0,
       dur: dur,
       elapsed: 0,
-      spinMult: (hitSound === 'shank') ? 3.2 : (hitSound === 'block' ? 2.1 : 1.0)
+      spinMult: (hitSound === 'shank') ? 3.2 : (isPowerSpkSound ? 2.7 : (hitSound === 'block' ? 2.1 : 1.0))
     };
-    animState.trailPoints = [from.clone()];
+    if (!isContinueDrop) { clearTrail(); pushTrailPoint(from); }
     Rally.ballTargetPos.copy(to);
     Rally.pendingAfterFlight = onArrive;
 
@@ -3764,8 +4176,8 @@
         landingRing.material.color.setHex(0xef4444);
         landingRing.material.opacity = 0.95;
       } else if (cueMode === 'dig') {
-        landingRing.material.color.setHex(0xec4899);
-        landingRing.material.opacity = 0.95;
+        landingRing.material.color.setHex(0xe60012);
+        landingRing.material.opacity = 1.0;
       } else {
         landingRing.material.color.setHex(0x0ea5e9);
         landingRing.material.opacity = 0.85;
@@ -3956,25 +4368,26 @@
     playerMeshes.my.forEach((m, i) => { m.userData.ring.material.opacity = 0; m.userData.moveSpeed = baseMoveSpeedFor(State.myCourt[i]); });
     playerMeshes.opp.forEach((m, i) => { m.userData.ring.material.opacity = 0; m.userData.moveSpeed = baseMoveSpeedFor(State.oppCourt[i]); });
 
-    // Serve quality from long-press timing (0..1); opponent scales with difficulty (oppServeBonus)
+    // Serve quality from 2-tap timing (0..1); opponent scales with difficulty (oppServeBonus)
     const dCfgSrv = getDiffCfg();
     const isHumanSrv = isMySrv && !State.spectatorMode;
     const sq = isHumanSrv
       ? (typeof serveQuality01 === 'number' ? THREE.MathUtils.clamp(serveQuality01, 0, 1) : 0.58)
       : THREE.MathUtils.clamp(0.42 + (dCfgSrv.oppServeBonus || 0) + Math.random() * 0.36, 0.42, 0.96);
+    const isPowerServe = (isHumanSrv || State.difficulty === 'hard' || State.spectatorMode) && (sq >= 0.90);
     const isGreatServe = (sq >= 0.78);
     const isBadServe = (sq < 0.40);
-    const srvSkill = effectiveStat(server, 'srv', isMySrv) + (sq - 0.5) * 34;
+    const srvSkill = effectiveStat(server, 'srv', isMySrv) + (sq - 0.5) * 34 + (isPowerServe ? 14 : 0);
     const oppMissByDiff = State.difficulty === 'hard' ? 0.008 : (State.difficulty === 'normal' ? 0.025 : 0.05);
     const missChance = isHumanSrv
-      ? (isGreatServe ? 0.015 : (isBadServe ? (0.14 + (0.40 - sq) * 0.65) : 0.04))
+      ? (isPowerServe ? 0.005 : (isGreatServe ? 0.015 : (isBadServe ? (0.14 + (0.40 - sq) * 0.65) : 0.04)))
       : oppMissByDiff;
 
     const srvMesh = getMeshById(srvSide, server.id);
     const sx = srvMesh ? srvMesh.position.x : (isMySrv ? 1.8 : -1.8);
     const sz = srvMesh ? srvMesh.position.z : (isMySrv ? 8.35 : -8.35);
     const tossStart = new THREE.Vector3(sx + (isMySrv ? -0.14 : 0.14), 1.15, sz + (isMySrv ? -0.24 : 0.24));
-    const contactY = isGreatServe ? 2.42 : 2.12;
+    const contactY = isPowerServe ? 2.62 : (isGreatServe ? 2.42 : 2.12);
     const srvStart = new THREE.Vector3(sx + (isMySrv ? 0.12 : -0.12), contactY, sz + (isMySrv ? -0.28 : 0.28));
 
     // Aimed target (or default random for opponent / button fallback)
@@ -3994,9 +4407,19 @@
     triggerAnim(srvSide, server.id, isGreatServe ? 'serve_jump' : 'serve');
 
     const qualityWord = isMySrv
-      ? (isGreatServe ? `★ジャストサーブ(精度${Math.round(sq * 100)}%)` : (isBadServe ? `タイミングのずれたサーブ(精度${Math.round(sq * 100)}%)` : `狙い通りサーブ(精度${Math.round(sq * 100)}%)`))
-      : (isGreatServe ? '強烈なサーブ' : '安定したサーブ');
+      ? (isPowerServe
+          ? `🔥強烈スパイクサーブ(精度${Math.round(sq * 100)}%)`
+          : (isGreatServe ? `★ジャストサーブ(精度${Math.round(sq * 100)}%)` : (isBadServe ? `タイミングのずれたサーブ(精度${Math.round(sq * 100)}%)` : `狙い通りサーブ(精度${Math.round(sq * 100)}%)`)))
+      : (isPowerServe ? '🔥強烈スパイクサーブ' : (isGreatServe ? '強烈なサーブ' : '安定したサーブ'));
     setCommentary(`#${server.num} ${server.name}の${qualityWord}！`);
+
+    // Subtle takeoff pulse at server's feet for 90%+ Power Spike Serve
+    if (isPowerServe && digPulseRing) {
+      digPulseRing.position.set(sx, 0.03, sz);
+      digPulseRing.scale.set(0.85, 0.85, 1);
+      digPulseRing.material.opacity = 0.85;
+      animState.digPulse = 0.85;
+    }
 
     // Phase 1: Visible vertical toss from server's left hand, then strike at exact contact moment!
     animState.serveToss = {
@@ -4005,7 +4428,8 @@
       dur: 0.34,
       from: tossStart,
       to: srvStart,
-      peakY: contactY + 0.36,
+      peakY: contactY + (isPowerServe ? 0.46 : 0.36),
+      isPowerServe: isPowerServe,
       onHit: () => {
         Rally.stage = 'serve_flight';
 
@@ -4039,12 +4463,17 @@
         Rally.digTimingAcc = 0;
         Rally.digTimingTier = 'none';
         if (isIncomingToMe) {
-          setTouchCue('👆 相手のサーブ！ボールが来るタイミングでタップ！', 'defense');
+          setTouchCue(
+            isPowerServe ? '🔥 相手の強烈スパイクサーブ！タイミングで死守せよ！' : '👆 相手のサーブ！ボールが来るタイミングでタップ！',
+            'defense'
+          );
         }
 
-        // Great timing -> sharp, low-trajectory fast serve; bad timing -> slow high lollipop
-        const servePeak = isGreatServe ? 2.95 : (isBadServe ? 5.15 : (4.35 - sq * 1.1));
-        launchBall(srvStart, landPos, servePeak, null, 'serve', isIncomingToMe ? 'dig' : 'none', () => {
+        // 90%+ -> blazing Power Spike Serve; Great -> sharp fast serve; bad -> slow high lollipop
+        const servePeak = isPowerServe ? 2.38 : (isGreatServe ? 2.95 : (isBadServe ? 5.15 : (4.35 - sq * 1.1)));
+        const serveSpeedHint = isPowerServe ? 15.2 : null;
+        const serveSoundKind = isPowerServe ? 'power_spike' : (isGreatServe ? 'great_serve' : 'serve');
+        launchBall(srvStart, landPos, servePeak, serveSpeedHint, serveSoundKind, isIncomingToMe ? 'dig' : 'none', () => {
           if (digTapSprite) digTapSprite.visible = false;
           if (animState.digTimingGroup) animState.digTimingGroup.visible = false;
           const rcvMeshSrv = getMeshById(Rally.activeSide, receiver.id);
@@ -4056,7 +4485,7 @@
           const passTimingShift = srvMods.passShift + srvPosture.passShift;
           const rcvSkill = effectiveStat(receiver, 'rcv', !isMySrv) + 8 + tapBonus + srvPosture.statShift;
           const srvTapSucceeded = isIncomingToMe && isTapProtected(timingTier);
-          let aceProb = srvTapSucceeded ? 0.0 : THREE.MathUtils.clamp((srvSkill - rcvSkill) * 0.0085 + (isGreatServe ? 0.12 : 0.045), 0.04, 0.36);
+          let aceProb = srvTapSucceeded ? 0.0 : THREE.MathUtils.clamp((srvSkill - rcvSkill) * 0.0085 + (isPowerServe ? 0.22 : (isGreatServe ? 0.12 : 0.045)), 0.04, isPowerServe ? 0.52 : 0.36);
           if (!srvTapSucceeded) {
             if (srvRcvDist <= 0.75) aceProb = Math.max(0.04, aceProb * (timingTier === 'miss' ? 0.85 : 0.62));
             else if (srvRcvDist <= 1.25) aceProb = Math.max(0.05, aceProb * (timingTier === 'miss' ? 0.92 : 0.78));
@@ -4654,19 +5083,25 @@
     const q = THREE.MathUtils.clamp(tossQuality01, 0, 1);
     const tossMod = (q - 0.5) * 34;
     const timingAcc = (isMyAtk && !isSetterDump && Rally.spikeTapped) ? (Rally.spikeTimingAcc || 0) : 0;
-    const timingStatBonus = timingAcc >= 0.75 ? 18 : (timingAcc >= 0.38 ? 9 : 0);
-    const timingBlockReduce = timingAcc >= 0.75 ? 0.08 : (timingAcc >= 0.38 ? 0.04 : 0);
+    const canPowerSpikeBase = !isFeint && !isSetterDump && !forcedFeint && !isEmergencyCoverAtk;
+    const aiPowerRoll = (!isMyAtk || State.spectatorMode) && canPowerSpikeBase && (
+      (State.difficulty === 'hard' || State.spectatorMode)
+        ? (q >= 0.70 && Math.random() < (q >= 0.85 ? 0.52 : 0.36))
+        : (State.difficulty === 'normal' && q >= 0.82 && Math.random() < 0.14)
+    );
+    const isPowerSpike = canPowerSpikeBase && ((isMyAtk && !State.spectatorMode && timingAcc >= 0.80) || aiPowerRoll);
+    const timingStatBonus = isPowerSpike ? (isMyAtk && !State.spectatorMode ? 26 : 22) : (timingAcc >= 0.38 ? 10 : 0);
+    const timingBlockReduce = isPowerSpike ? 0.13 : (timingAcc >= 0.38 ? 0.04 : 0);
     // Approach opening ("開けたか") & hitting-spot arrival ("打てる位置にいるか") modifiers!
     const openState = isSetterDump ? 'normal' : (Rally.attackerOpenState || 'normal');
     const inHitPos = hitDist <= 1.05;
     const slightlyOffPos = hitDist > 1.05 && hitDist <= 1.75;
-    const outOfHitPos = false;
-    const openStatMod = (openState === 'open' && !outOfHitPos) ? 12 : (openState === 'cramped' ? -12 : 0);
-    const arrivalStatMod = outOfHitPos ? -20 : (slightlyOffPos ? -10 : 0);
+    const openStatMod = (openState === 'open') ? 12 : (openState === 'cramped' ? -12 : 0);
+    const arrivalStatMod = slightlyOffPos ? -10 : 0;
     const posSpeedMod = ((openState === 'open' && inHitPos) ? 1.4 : (openState === 'cramped' ? -1.2 : 0))
-      + (outOfHitPos ? -2.2 : (slightlyOffPos ? -1.0 : 0));
+      + (slightlyOffPos ? -1.0 : 0);
     const posBlockMod = ((openState === 'open' && inHitPos) ? -0.05 : (openState === 'cramped' ? 0.07 : 0))
-      + (outOfHitPos ? 0.12 : (slightlyOffPos ? 0.05 : 0));
+      + (slightlyOffPos ? 0.05 : 0);
     const beatBlock = isMyAtk && !isSetterDump && (Rally.targetZone !== Rally.oppBlockBiasZone);
     const atkStat = effectiveStat(attacker, 'spk', isMyAtk)
       + tossMod
@@ -4919,13 +5354,13 @@
       const digStat = effectiveStat(nextRcv, 'rcv', !isMyAtk) + defMatchBonus + tapDigBonus + proxStatBonus + digPosture.statShift;
       const dumpPenalty = isSetterDump ? (-16 - dumpRepeatLvl * 14) : 0;
       const effectiveAtk = atkStat + (isOneTouch ? -22 : 0) + (forcedFeint ? -28 : 0) + (isEmergencyCoverAtk ? -15 : 0) + dumpPenalty;
-      const baseKill = forcedFeint ? 0.04 : (isOneTouch ? 0.14 : (isSetterDump ? 0.18 : 0.25));
+      const baseKill = forcedFeint ? 0.04 : (isOneTouch ? 0.14 : (isSetterDump ? 0.18 : (isPowerSpike ? 0.33 : 0.25)));
       const rawKillProb = (effectiveAtk + setBonus - digStat) * 0.0095 + baseKill + (Rally.exchange * 0.04);
 
       let killProb = THREE.MathUtils.clamp(
         rawKillProb,
-        forcedFeint ? 0.0 : (isSetterDump ? 0.05 : (isOneTouch ? 0.05 : (timingTier === 'just' ? 0.14 : (timingTier === 'good' ? 0.18 : 0.22)))),
-        forcedFeint ? 0.025 : (isSetterDump ? Math.max(0.18, 0.38 - dumpRepeatLvl * 0.08) : (isOneTouch ? 0.36 : 0.78))
+        forcedFeint ? 0.0 : (isSetterDump ? 0.05 : (isOneTouch ? 0.05 : (timingTier === 'just' ? 0.14 : (timingTier === 'good' ? 0.18 : (isPowerSpike ? 0.30 : 0.22))))),
+        forcedFeint ? 0.025 : (isSetterDump ? Math.max(0.18, 0.38 - dumpRepeatLvl * 0.08) : (isOneTouch ? 0.36 : (isPowerSpike ? 0.86 : 0.78)))
       );
       // Standing right on the landing spot helps, but hard spikes can still blow through or ricochet!
       if (forcedFeint) {
@@ -4979,15 +5414,15 @@
             }
           });
         } else {
-          const scoreSignZ = isMyAtk ? -1 : 1;
-          const dirX = dropX - atkPos.x;
-          const dirZ = dropZ - atkPos.z;
-          const dirLen = Math.max(0.5, Math.hypot(dirX, dirZ));
-          const step = Math.min(0.42, dirLen * 0.08);
-          const floorX = THREE.MathUtils.clamp(dropX + (dirX / dirLen) * step, -3.65, 3.65);
-          const floorZ = scoreSignZ * THREE.MathUtils.clamp(Math.abs(dropZ + (dirZ / dirLen) * step), 1.0, 7.62);
-          const floorPos = new THREE.Vector3(floorX, 0.14, floorZ);
-          launchBall(nextBallPos, floorPos, 0.72, 6.5, 'none', 'none', () => {
+          // Continue along the EXACT live incoming 3D velocity vector down to the floor (zero kink/stutter!)
+          const iv = animState.lastImpactVel;
+          const dy = Math.max(0.05, nextBallPos.y - 0.145);
+          const vyDown = Math.max(1.8, -iv.y);
+          const dropDur = THREE.MathUtils.clamp((-vyDown + Math.sqrt(vyDown * vyDown + 2 * GRAVITY * dy)) / GRAVITY, 0.035, 0.22);
+          const floorX = nextBallPos.x + iv.x * dropDur;
+          const floorZ = nextBallPos.z + iv.z * dropDur;
+          const floorPos = new THREE.Vector3(floorX, 0.145, floorZ);
+          launchBall(nextBallPos, floorPos, 0.72, dropDur, 'continue_drop', 'none', () => {
             finishRally({
               winner: side,
               reason: `${isSetterDump ? 'ツーアタック' : (isFeint ? 'フェイント' : (isOneTouch ? 'ワンタッチ越えスパイク' : 'スパイク'))}得点（#${attacker.num} ${attacker.name}）`,
@@ -5000,7 +5435,7 @@
         // Continuous dig pass quality 0..1 (one-touch and soft feints are easier to control cleanly!)
         const proxPassBonus = rcvDist <= 0.85 ? 0.07 : (rcvDist <= 1.35 ? 0.03 : 0);
         const oneTouchPassBonus = (isOneTouch ? 0.18 : 0) + (forcedFeint ? 0.24 : (isFeint ? 0.14 : 0));
-        const rawDig = (digStat - effectiveAtk) * 0.010 + 0.48 + proxPassBonus + oneTouchPassBonus + digTimingShift + (Math.random() * 0.38 - 0.19);
+        const rawDig = (digStat - effectiveAtk) * 0.010 + 0.48 + proxPassBonus + oneTouchPassBonus + digTimingShift - (isPowerSpike && !isOneTouch ? 0.08 : 0) + (Math.random() * 0.38 - 0.19);
         const minDigFloor = (isIncomingToMe && timingTier === 'just')
           ? ((isFeint || isSetterDump) ? 0.44 : 0.30)
           : ((isIncomingToMe && digTapSucceeded && (isFeint || isSetterDump)) ? 0.30 : 0.0);
@@ -5038,19 +5473,23 @@
     }
 
     if (isIncomingToMe) {
-      setTouchCue('👆 相手の攻撃！ボールが来るタイミングでタップ！', 'defense');
+      setTouchCue(
+        isPowerSpike ? '🔥 相手の超強烈スパイク！タイミングを合わせて死守せよ！' : '👆 相手の攻撃！ボールが来るタイミングでタップ！',
+        'defense'
+      );
     }
 
     const pct = Math.round(q * 100);
     const meetTag = timingAcc >= 0.75 ? '⚡ジャストミート' : (timingAcc >= 0.38 ? '✨ナイスミート' : '');
     const posTag = isSetterDump ? ''
-      : (outOfHitPos ? '（打点間に合わず威力↓）'
-        : (openState === 'open' && inHitPos ? '（完璧な開き＆助走で威力↑）'
-          : (openState === 'cramped' || slightlyOffPos ? '（助走不足で威力↓）' : '')));
+      : (openState === 'open' && inHitPos ? '（完璧な開き＆助走で威力↑）'
+        : (openState === 'cramped' || slightlyOffPos ? '（助走不足で威力↓）' : ''));
     const actionWord = isSetterDump ? '意表を突くツーアタック'
       : (forcedFeint ? `低いトスを苦し紛れのフェイント(精度${pct}%)`
         : (isFeint ? `${meetTag}絶妙なフェイント`
-          : (q >= 0.75 || timingAcc >= 0.75 ? `${meetTag}強烈なスパイク(精度${pct}%)${posTag}` : (q < 0.58 ? `${meetTag}低いトスを強引にスパイク(精度${pct}%)${posTag}` : `${meetTag}スパイク(精度${pct}%)${posTag}`))));
+          : (isPowerSpike
+              ? `🔥超強烈強打スパイク(精度${pct}%)${posTag}`
+              : (q >= 0.75 ? `${meetTag}強烈なスパイク(精度${pct}%)${posTag}` : (q < 0.58 ? `${meetTag}低いトスを強引にスパイク(精度${pct}%)${posTag}` : `${meetTag}スパイク(精度${pct}%)${posTag}`)))));
     setCommentary(`#${attacker.num} ${attacker.name}の${actionWord}！`);
 
     const launchFromPos = isSetterDump
@@ -5060,17 +5499,18 @@
       const dumpDefMesh = getMeshById(defSide, nextRcv.id);
       if (dumpDefMesh) dumpDefMesh.userData.moveSpeed = Math.max(dumpDefMesh.userData.moveSpeed, forcedFeint ? 3.45 : 3.25);
     }
-    const flightPeak = isSetterDump ? 2.42 : (forcedFeint ? 4.25 : (isFeint ? 3.55 : 2.45));
+    const flightPeak = isSetterDump ? 2.42 : (forcedFeint ? 4.25 : (isFeint ? 3.55 : (isPowerSpike ? 2.28 : 2.45)));
     const useHardAiSpd = isIncomingToMe || State.spectatorMode;
     const baseSpikeSpd = isSetterDump
       ? (useHardAiSpd ? Math.max(8.2, getDiffCfg().oppSpikeSpeed * 0.80) : (8.8 + tossQuality01 * 1.4))
       : (useHardAiSpd
-          ? getDiffCfg().oppSpikeSpeed
-          : (10.5 + tossQuality01 * 3.5 + (timingAcc >= 0.75 ? 2.4 : (timingAcc >= 0.38 ? 1.1 : 0))));
+          ? (getDiffCfg().oppSpikeSpeed + (isPowerSpike ? 2.4 : 0))
+          : (10.5 + tossQuality01 * 3.5 + (isPowerSpike ? 4.4 : (timingAcc >= 0.38 ? 1.2 : 0))));
     const rawSpkSpd = Math.max(6.2, baseSpikeSpd + (isSetterDump ? 0 : posSpeedMod));
     const spikeSpeed = isEmergencyCoverAtk ? Math.min(rawSpkSpd * 0.80, 9.2) : rawSpkSpd;
+    const spkSoundKind = isFeint ? 'set' : (isPowerSpike ? 'power_spike' : 'spike');
 
-    launchBall(launchFromPos, nextBallPos, flightPeak, spikeSpeed, isFeint ? 'set' : 'spike', isIncomingToMe ? 'dig' : 'none', resolveIncomingAttack);
+    launchBall(launchFromPos, nextBallPos, flightPeak, spikeSpeed, spkSoundKind, isIncomingToMe ? 'dig' : 'none', resolveIncomingAttack);
   }
 
   let autoTimer = null;
@@ -5083,7 +5523,23 @@
     clearTossMarkers();
     hideTossTimer();
     setTouchCue('');
+    clearPowerBallFx();
     if (landingRing) landingRing.material.opacity = 0;
+
+    // Launch realistic dead-ball bounce & fly-away physics so scored balls never freeze in place!
+    const iv = animState.lastImpactVel;
+    const hSpd = Math.hypot(iv.x, iv.z);
+    const dirX = hSpd > 0.4 ? (iv.x / hSpd) : ((Math.random() - 0.5) * 1.4);
+    const dirZ = hSpd > 0.4 ? (iv.z / hSpd) : (animState.ballPos.z >= 0 ? 1 : -1);
+    const outHSpd = THREE.MathUtils.clamp(hSpd * 0.72, 2.4, 11.5);
+    const bounceVy = THREE.MathUtils.clamp(Math.abs(iv.y) * 0.64 + outHSpd * 0.16, 3.8, 8.6);
+    animState.deadBall = {
+      vx: dirX * outHSpd,
+      vy: bounceVy,
+      vz: dirZ * outHSpd,
+      bounces: 0
+    };
+    clearTrail();
     if (digTapSprite) digTapSprite.visible = false;
     if (coverTapSprite) coverTapSprite.visible = false;
     if (animState.digTimingGroup) animState.digTimingGroup.visible = false;
@@ -5225,7 +5681,7 @@
       }
     }
 
-    // Serve long-press ONE-WAY timing (0 -> 1.0 sweet spot -> overcharge auto-release)
+    // Serve 2-tap ONE-WAY timing (0 -> 1.0 sweet spot -> overcharge auto-release)
     if (animState.serveAim && animState.serveAim.active && State.phase === 'ready') {
       const sa = animState.serveAim;
       const gaugeSpeed = 0.35 + sa.phase * 1.45;
@@ -5241,12 +5697,7 @@
         animState.serveAimTimingRing.material.color.setHSL(hue / 360, 0.9, 0.55);
       }
       updateServeTimingUI();
-      if (sa.phase >= 1.32) {
-        const aimCopy = sa.targetPos.clone();
-        const q = sa.quality01;
-        cancelServeAim();
-        startRally(aimCopy, q);
-      }
+      if (sa.phase >= 1.32) commitServeAim();
     }
 
     // Synchronized vertical ball toss before serve strike
@@ -5260,6 +5711,14 @@
       animState.ballPos.set(x, y, z);
       ballMesh.position.copy(animState.ballPos);
       ballMesh.rotation.x += dt * 4.5;
+      if (st.isPowerServe && powerBallAura) {
+        powerBallAura.visible = true;
+        powerBallAura.material.color.setHex(0xfde047);
+        powerBallAura.material.opacity = 0.35 + t * 0.55;
+        const chargeSc = 0.42 + t * 0.45;
+        powerBallAura.scale.set(chargeSc, chargeSc, 1);
+        powerBallAura.position.copy(animState.ballPos);
+      }
       if (t >= 1) {
         st.active = false;
         const cb = st.onHit;
@@ -5745,6 +6204,35 @@
       digPulseRing.material.opacity = animState.digPulse * 0.9;
     }
 
+    if (animState.powerImpactPulse > 0 && powerImpactRing) {
+      animState.powerImpactPulse = Math.max(0, animState.powerImpactPulse - rawDt * 3.8);
+      const pProg = 1 - animState.powerImpactPulse;
+      const pEase = 1 - Math.pow(1 - pProg, 2.2);
+      const pSc = 0.55 + pEase * 2.35;
+      powerImpactRing.scale.set(pSc, pSc, 1);
+      powerImpactRing.position.addScaledVector(animState.powerImpactDir, rawDt * 1.55);
+      powerImpactRing.material.opacity = animState.powerImpactPulse * 0.48;
+      if (animState.powerImpactPulse <= 0) powerImpactRing.visible = false;
+    }
+
+    if (animState.tapShockPulse > 0 && tapShockwaveOuter && tapShockwaveInner) {
+      animState.tapShockPulse = Math.max(0, animState.tapShockPulse - rawDt * 3.2);
+      const prog = 1 - animState.tapShockPulse;
+      const easeOut = 1 - Math.pow(1 - prog, 2.4);
+      const scOut = 0.48 + easeOut * 2.15;
+      const scIn = 0.38 + easeOut * 1.45;
+      tapShockwaveOuter.scale.set(scOut, scOut, 1);
+      tapShockwaveInner.scale.set(scIn, scIn, 1);
+      tapShockwaveOuter.position.addScaledVector(animState.tapShockDir, rawDt * 1.45);
+      tapShockwaveInner.position.addScaledVector(animState.tapShockDir, rawDt * 0.85);
+      tapShockwaveOuter.material.opacity = animState.tapShockPulse * 0.44;
+      tapShockwaveInner.material.opacity = Math.pow(animState.tapShockPulse, 1.3) * 0.28;
+      if (animState.tapShockPulse <= 0) {
+        tapShockwaveOuter.visible = false;
+        tapShockwaveInner.visible = false;
+      }
+    }
+
     if (animState.ballArc && !isSlowMo) {
       const arc = animState.ballArc;
       arc.elapsed += dt;
@@ -5754,8 +6242,35 @@
       const z = THREE.MathUtils.lerp(arc.from.z, arc.to.z, t);
       const y = arc.from.y + arc.vy0 * elapsedClamped - 0.5 * GRAVITY * elapsedClamped * elapsedClamped;
 
+      animState.prevBallPos.copy(animState.ballPos);
       animState.ballPos.set(x, Math.max(0.14, y), z);
       ballMesh.position.copy(animState.ballPos);
+      if (animState.powerBallFx === 'power') {
+        const pulse = 0.94 + Math.sin(arc.elapsed * 48) * 0.15;
+        if (powerBallAura) {
+          powerBallAura.visible = true;
+          powerBallAura.position.copy(animState.ballPos);
+          powerBallAura.scale.set(pulse, pulse, 1);
+        }
+        if (powerBallComet) {
+          powerBallComet.visible = true;
+          powerBallComet.position.copy(animState.ballPos);
+          const vx = animState.ballPos.x - animState.prevBallPos.x;
+          const vy = animState.ballPos.y - animState.prevBallPos.y;
+          const vz = animState.ballPos.z - animState.prevBallPos.z;
+          if (vx * vx + vy * vy + vz * vz > 1e-6) {
+            powerBallComet.lookAt(animState.ballPos.x + vx, animState.ballPos.y + vy, animState.ballPos.z + vz);
+          }
+          powerBallComet.scale.set(0.98 + (pulse - 0.94) * 0.8, 0.98 + (pulse - 0.94) * 0.8, 1.05 + Math.sin(arc.elapsed * 38) * 0.12);
+        }
+      } else if (animState.powerBallFx === 'serve_soft') {
+        const pulse = 0.56 + Math.sin(arc.elapsed * 32) * 0.06;
+        if (powerBallAura) {
+          powerBallAura.visible = true;
+          powerBallAura.position.copy(animState.ballPos);
+          powerBallAura.scale.set(pulse, pulse, 1);
+        }
+      }
       const sm = arc.spinMult || 1.0;
       ballMesh.rotation.x += dt * 7.5 * sm;
       ballMesh.rotation.z += dt * 4.5 * sm;
@@ -5795,26 +6310,62 @@
         }
       }
 
-      animState.trailPoints.push(animState.ballPos.clone());
-      if (animState.trailPoints.length > TRAIL_MAX_PTS) animState.trailPoints.shift();
-      if (trailPosAttr) {
-        const pts = animState.trailPoints;
-        const arr = trailPosAttr.array;
-        for (let i = 0; i < pts.length; i++) {
-          const i3 = i * 3;
-          arr[i3] = pts[i].x;
-          arr[i3 + 1] = pts[i].y;
-          arr[i3 + 2] = pts[i].z;
-        }
-        trailPosAttr.needsUpdate = true;
-        trailLine.geometry.setDrawRange(0, pts.length);
-      }
+      pushTrailPoint(animState.ballPos);
 
       if (t >= 1) {
+        const dSec = Math.max(0.08, arc.dur);
+        const arrVx = (arc.to.x - arc.from.x) / dSec;
+        const arrVz = (arc.to.z - arc.from.z) / dSec;
+        const arrVy = arc.vy0 - GRAVITY * dSec;
+        const isShortSilentDrop = (dSec <= 0.18 && Math.hypot(arrVx, arrVz) < 4.5);
+        if (!isShortSilentDrop) {
+          animState.lastImpactVel.set(arrVx, arrVy, arrVz);
+        } else {
+          // Keep incoming spike horizontal momentum and steep downward impact for realistic big bounce!
+          animState.lastImpactVel.y = Math.min(arrVy, -7.2);
+        }
         animState.ballArc = null;
         const cb = Rally.pendingAfterFlight;
         Rally.pendingAfterFlight = null;
         if (typeof cb === 'function') cb();
+        if (!animState.ballArc) clearPowerBallFx();
+      }
+    }
+
+    if (animState.deadBall && !animState.ballArc) {
+      const db = animState.deadBall;
+      db.vy -= GRAVITY * rawDt;
+      animState.ballPos.x += db.vx * rawDt;
+      animState.ballPos.y += db.vy * rawDt;
+      animState.ballPos.z += db.vz * rawDt;
+
+      if (animState.ballPos.y <= 0.145) {
+        animState.ballPos.y = 0.145;
+        if (Math.abs(db.vy) > 1.15) {
+          db.vy = Math.abs(db.vy) * 0.64;
+          db.vx *= 0.86;
+          db.vz *= 0.86;
+          db.bounces += 1;
+        } else {
+          db.vy = 0;
+          const drag = Math.max(0, 1 - rawDt * 2.2);
+          db.vx *= drag;
+          db.vz *= drag;
+        }
+      }
+      // Keep inside gymnasium walls with natural rebound
+      if (animState.ballPos.x > 14.5 || animState.ballPos.x < -14.5) {
+        animState.ballPos.x = THREE.MathUtils.clamp(animState.ballPos.x, -14.5, 14.5);
+        db.vx *= -0.55;
+      }
+      if (animState.ballPos.z > 17.5 || animState.ballPos.z < -17.5) {
+        animState.ballPos.z = THREE.MathUtils.clamp(animState.ballPos.z, -17.5, 17.5);
+        db.vz *= -0.55;
+      }
+      if (ballMesh) {
+        ballMesh.position.copy(animState.ballPos);
+        ballMesh.rotation.x += db.vz * rawDt * 2.8;
+        ballMesh.rotation.z -= db.vx * rawDt * 2.8;
       }
     }
 
@@ -5835,7 +6386,7 @@
       const errSec = Math.abs(el - targetSec);
       const nearJust = errSec <= dCfgRing.justSec || el >= targetSec;
       const nearGood = errSec <= dCfgRing.goodSec;
-      shrinkRing.material.color.setHex(nearJust ? 0x10b981 : (nearGood ? 0x38bdf8 : 0xec4899));
+      shrinkRing.material.color.setHex(nearJust ? 0x10b981 : (nearGood ? 0x38bdf8 : 0xe60012));
     };
     if (animState.spikeTimingGroup && animState.spikeTimingGroup.visible) {
       animState.spikeTimingGroup.lookAt(camera.position);
@@ -5861,9 +6412,9 @@
       if (showCoverCandidate) {
         const cRect = renderer.domElement.getBoundingClientRect();
         const w = cRect.width, h = cRect.height;
-        const tgt = new THREE.Vector3(Rally.ballTargetPos.x, 0.55, Rally.ballTargetPos.z);
-        const vCam = tgt.clone().applyMatrix4(camera.matrixWorldInverse);
-        const proj = tgt.clone().project(camera);
+        _tmpVecA.set(Rally.ballTargetPos.x, 0.55, Rally.ballTargetPos.z);
+        const vCam = _tmpVecB.copy(_tmpVecA).applyMatrix4(camera.matrixWorldInverse);
+        const proj = _tmpVecC.copy(_tmpVecA).project(camera);
         if (vCam.z > 0) {
           proj.x = -proj.x;
           proj.y = Math.min(-proj.y, -1.25);
@@ -5978,7 +6529,7 @@
     btnRally.disabled = !canAct;
     btnRally.textContent = State.phase === 'toss_choice'
       ? '⏱ スロー中：トス先をタップ！'
-      : (State.serving === 'my' ? `🎯 相手コート長押しでサーブ (#${mySrv.num})` : '🏐 相手サーブ開始');
+      : (State.serving === 'my' ? `🎯 相手コート2回タップでサーブ (#${mySrv.num})` : '🏐 相手サーブ開始');
 
     const btnAuto = document.getElementById('btn-auto');
     btnAuto.textContent = State.autoPlay ? 'オート: ON' : 'オート: OFF';
@@ -5986,9 +6537,6 @@
 
     document.getElementById('btn-pos').disabled = !canAct;
 
-    const btnTo = document.getElementById('btn-to');
-    btnTo.textContent = `TO(${State.toLeft})`;
-    btnTo.disabled = !canAct || State.toLeft <= 0;
 
     const bottomDock = document.querySelector('.bottom-dock');
     if (bottomDock) bottomDock.classList.toggle('hidden', !canAct || State.spectatorMode);
@@ -6081,17 +6629,6 @@
       setCommentary(`フリー配置変更：#${State.myCourt[a].num}と#${State.myCourt[b].num}のポジションを入替！`);
     });
 
-    document.getElementById('btn-to').addEventListener('click', () => {
-      if (State.phase !== 'ready' || State.toLeft <= 0) return;
-      State.toLeft -= 1;
-      Sound.whistle(true);
-      State.momentum = Math.max(1, State.momentum + 2);
-      updateUI();
-      setCommentary(`タイムアウト要求！（残${State.toLeft}回）相手の流れを断ち、チームの集中力をリセット！`);
-    });
-
-
-
     const applyPerfMode = () => {
       const lite = !!State.litePerf;
       document.body.classList.toggle('perf-lite', lite);
@@ -6101,8 +6638,7 @@
         btnPerf.classList.toggle('lite-on', lite);
       }
       if (renderer) {
-        const dpr = window.devicePixelRatio || 1;
-        renderer.setPixelRatio(lite ? Math.min(dpr, 1.0) : Math.min(dpr, 1.5));
+        syncRendererPixelRatio();
         renderer.shadowMap.enabled = !lite;
         if (!lite) renderer.shadowMap.needsUpdate = true;
       }
@@ -6125,6 +6661,20 @@
         setCommentary(State.litePerf
           ? '⚡ 軽量モードON（影・ぼかし・追加ライトを省いてスマホ動作を高速化）'
           : '✨ 標準画質モードON（リアルタイム影・ジム照明を有効化）');
+      });
+    }
+
+    const quickDrawer = document.getElementById('quick-drawer');
+    const drawerToggleBtn = document.getElementById('btn-drawer-toggle');
+    const setDrawerOpen = (open) => {
+      if (!quickDrawer || !drawerToggleBtn) return;
+      quickDrawer.classList.toggle('open', open);
+      drawerToggleBtn.textContent = open ? '▶' : '◀';
+    };
+    if (drawerToggleBtn) {
+      drawerToggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setDrawerOpen(!quickDrawer.classList.contains('open'));
       });
     }
 
@@ -6178,7 +6728,7 @@
         closeModal('modal-diff');
         resetMatch();
         if (!State.spectatorMode) {
-          setCommentary(`難易度【${getDiffCfg().label}】で試合開始！コートを長押ししてサーブを打とう！`);
+          setCommentary(`難易度【${getDiffCfg().label}】で試合開始！相手コートを1回目タップで場所決め、2回目タップでサーブ！`);
         }
       });
     });
@@ -6214,7 +6764,11 @@
     window.addEventListener('keydown', (e) => {
       if (e.code === 'Space' && State.phase === 'ready') {
         e.preventDefault();
-        startRally();
+        if (animState.serveAim.active && State.serving === 'my') {
+          commitServeAim();
+        } else {
+          startRally();
+        }
       } else if (State.phase === 'toss_choice') {
         const map = { Digit1: 'LF', Digit2: 'CF', Digit3: 'RB', Digit4: 'DUMP' };
         if (map[e.code] && Rally.availableTossZones.includes(map[e.code])) {
@@ -6228,8 +6782,7 @@
       if (!camera || !renderer || !container) return;
       camera.aspect = container.clientWidth / container.clientHeight;
       camera.updateProjectionMatrix();
-      const dpr = window.devicePixelRatio || 1;
-      renderer.setPixelRatio(State.litePerf ? Math.min(dpr, 1.0) : Math.min(dpr, 1.5));
+      syncRendererPixelRatio();
       renderer.setSize(container.clientWidth, container.clientHeight);
     });
   }
