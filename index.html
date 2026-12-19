@@ -3159,7 +3159,7 @@
 
     landingRing = new THREE.Mesh(
       new THREE.RingGeometry(0.45, 0.72, 32),
-      new THREE.MeshBasicMaterial({ color: 0x0ea5e9, side: THREE.DoubleSide, transparent: true, opacity: 0 })
+      new THREE.MeshBasicMaterial({ color: 0x0ea5e9, side: THREE.DoubleSide, transparent: true, opacity: 0, toneMapped: false })
     );
     landingRing.rotation.x = -Math.PI / 2;
     landingRing.position.y = 0.025;
@@ -3260,6 +3260,7 @@
     digShrink.rotation.x = -Math.PI / 2;
     digShrink.position.y = 0.041;
     animState.digTimingGroup.add(digTarget, digShrink);
+    animState.digTargetRing = digTarget;
     animState.digShrinkRing = digShrink;
     scene.add(animState.digTimingGroup);
 
@@ -6375,7 +6376,7 @@
       ballShadow.scale.set(s, s, 1);
     }
 
-    const syncTimingRing = (group, shrinkRing, stageOk, customSweetT) => {
+    const syncTimingRing = (group, shrinkRing, stageOk, customSweetT, syncFloorRings) => {
       if (!group || !group.visible || !animState.ballArc || !stageOk) return;
       const dur = Math.max(0.15, animState.ballArc.dur);
       const el = Math.min(dur, animState.ballArc.elapsed);
@@ -6386,16 +6387,28 @@
       const errSec = Math.abs(el - targetSec);
       const nearJust = errSec <= dCfgRing.justSec || el >= targetSec;
       const nearGood = errSec <= dCfgRing.goodSec;
-      shrinkRing.material.color.setHex(nearJust ? 0x10b981 : (nearGood ? 0x38bdf8 : 0xe60012));
+      const ringCol = nearJust ? 0x22c55e : (nearGood ? 0x38bdf8 : 0xe60012);
+      shrinkRing.material.color.setHex(ringCol);
+      if (syncFloorRings) {
+        if (landingRing && landingRing.material.opacity > 0) {
+          landingRing.material.color.setHex(ringCol);
+        }
+        if (animState.digTargetRing) {
+          animState.digTargetRing.material.color.setHex(nearJust ? 0x4ade80 : (nearGood ? 0x38bdf8 : 0x10b981));
+          animState.digTargetRing.material.opacity = nearJust ? 1.0 : 0.78;
+        }
+      }
     };
     if (animState.spikeTimingGroup && animState.spikeTimingGroup.visible) {
       animState.spikeTimingGroup.lookAt(camera.position);
     }
-    syncTimingRing(animState.spikeTimingGroup, animState.spikeShrinkRing, Rally.stage === 'set_flight', BALANCE.attackTimingSweetT);
+    syncTimingRing(animState.spikeTimingGroup, animState.spikeShrinkRing, Rally.stage === 'set_flight', BALANCE.attackTimingSweetT, false);
     syncTimingRing(
       animState.digTimingGroup,
       animState.digShrinkRing,
-      Rally.stage === 'serve_flight' || Rally.stage === 'attack_flight' || Rally.stage === 'cover_flight' || Rally.stage === 'block_cover_flight'
+      Rally.stage === 'serve_flight' || Rally.stage === 'attack_flight' || Rally.stage === 'cover_flight' || Rally.stage === 'block_cover_flight',
+      null,
+      true
     );
 
     // Off-screen Cover Edge Arrow with live shrinking timing ring
