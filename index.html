@@ -206,6 +206,41 @@
     gap: 6px;
   }
 
+  /* Lightweight performance mode: disable expensive GPU backdrop-filter readback */
+  body.perf-lite .scoreboard,
+  body.perf-lite .commentary-pill,
+  body.perf-lite .dock-panel,
+  body.perf-lite .modal-box,
+  body.perf-lite .point-banner,
+  body.perf-lite .icon-btn,
+  body.perf-lite .diff-btn-pill {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  body.perf-lite .scoreboard,
+  body.perf-lite .commentary-pill,
+  body.perf-lite .dock-panel {
+    background: rgba(15, 23, 42, 0.92);
+  }
+  .perf-btn-pill {
+    background: rgba(15, 23, 42, 0.86);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #7dd3fc;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    line-height: 1.2;
+    flex-shrink: 0;
+  }
+  .perf-btn-pill.lite-on {
+    background: rgba(16, 185, 129, 0.22);
+    border-color: rgba(52, 211, 153, 0.65);
+    color: #6ee7b7;
+  }
+
   .commentary-pill {
     flex: 1;
     min-width: 0;
@@ -820,6 +855,7 @@
   <div class="util-strip">
     <div class="commentary-pill" id="commentary">小学生ルール（16×8m・ネット2.0m・フリーポジション）試合開始！</div>
     <button class="diff-btn-pill" id="btn-diff" title="難易度を変更">かんたん</button>
+    <button class="perf-btn-pill" id="btn-perf" title="描画負荷モード切替（軽量／標準）">⚡軽量</button>
     <button class="icon-btn" id="btn-sound" title="効果音オン/オフ">🔊</button>
     <button class="icon-btn" id="btn-rules" title="ルール＆操作ガイド">📋</button>
   </div>
@@ -1507,7 +1543,9 @@
     posSelectedA: null,
     posSelectedB: null,
     pendingEventAction: null,
-    recentDumps: 0
+    recentDumps: 0,
+    isMobileDevice: /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && window.innerWidth <= 1024),
+    litePerf: /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && window.innerWidth <= 1024)
   };
 
   const Rally = {
@@ -1596,7 +1634,9 @@
   // =========================================================
   // 3. THREE.JS 3D GYMNASIUM, INTERACTIVE 3D MARKERS & RAYCASTER
   // =========================================================
-  let scene, camera, renderer, ballMesh, ballShadow, landingRing, digTapSprite, coverTapSprite, digPulseRing, trailLine;
+  let scene, camera, renderer, ballMesh, ballShadow, landingRing, digTapSprite, coverTapSprite, digPulseRing, trailLine, trailPosAttr;
+  let hemiLight, dirLight, windowFill, lamp1, lamp2;
+  const TRAIL_MAX_PTS = 22;
   let tossMarkersGroup = null;
   let tossHitMeshes = [];
   const raycaster = new THREE.Raycaster();
@@ -2164,14 +2204,34 @@
     pelvisGroup.position.y = 0.64;
     bodyGroup.add(pelvisGroup);
 
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf4c8a6, roughness: 0.58, metalness: 0.02 });
-    const sockMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.78 });
-    const kneePadMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.80 });
-    const shoeUpperMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.42 });
-    const shoeAccentMat = new THREE.MeshStandardMaterial({ color: shoeAccent, roughness: 0.45 });
-    const gumSoleMat = new THREE.MeshStandardMaterial({ color: 0xb47b44, roughness: 0.65 });
-    const sleeveMat = new THREE.MeshStandardMaterial({ color: jerseyColor, roughness: 0.60 });
-    const shortsMat = new THREE.MeshStandardMaterial({ color: shortColor, roughness: 0.78 });
+    const makeBodyMat = (opts) => State.isMobileDevice
+      ? new THREE.MeshLambertMaterial({ color: opts.color !== undefined ? opts.color : 0xffffff, map: opts.map || null })
+      : new THREE.MeshStandardMaterial(opts);
+    if (!createPlayerMesh._shared) {
+      createPlayerMesh._shared = {
+        skin: makeBodyMat({ color: 0xf4c8a6, roughness: 0.58, metalness: 0.02 }),
+        sock: makeBodyMat({ color: 0xf8fafc, roughness: 0.78 }),
+        kneePad: makeBodyMat({ color: 0x111827, roughness: 0.80 }),
+        shoeUpper: makeBodyMat({ color: 0xf8fafc, roughness: 0.42 }),
+        gumSole: makeBodyMat({ color: 0xb47b44, roughness: 0.65 }),
+        myShoeAccent: makeBodyMat({ color: 0x2563eb, roughness: 0.45 }),
+        oppShoeAccent: makeBodyMat({ color: 0xdc2626, roughness: 0.45 }),
+        mySleeve: makeBodyMat({ color: '#1e40af', roughness: 0.60 }),
+        oppSleeve: makeBodyMat({ color: '#b91c1c', roughness: 0.60 }),
+        myShorts: makeBodyMat({ color: '#0f172a', roughness: 0.78 }),
+        oppShorts: makeBodyMat({ color: '#3b0a0a', roughness: 0.78 }),
+        head: makeBodyMat({ map: sharedFaceTex, roughness: 0.54, metalness: 0.02 })
+      };
+    }
+    const sm = createPlayerMesh._shared;
+    const skinMat = sm.skin;
+    const sockMat = sm.sock;
+    const kneePadMat = sm.kneePad;
+    const shoeUpperMat = sm.shoeUpper;
+    const shoeAccentMat = isMyTeam ? sm.myShoeAccent : sm.oppShoeAccent;
+    const gumSoleMat = sm.gumSole;
+    const sleeveMat = isMyTeam ? sm.mySleeve : sm.oppSleeve;
+    const shortsMat = isMyTeam ? sm.myShorts : sm.oppShorts;
 
     // Pelvis / Shorts hip block
     const shortsHip = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.182, 0.17, 16), shortsMat);
@@ -2256,7 +2316,7 @@
     pelvisGroup.add(torsoGroup);
 
     // Sculpted athletic jersey torso
-    const torsoMat = new THREE.MeshStandardMaterial({
+    const torsoMat = makeBodyMat({
       map: makeJerseyTexture(player.num, jerseyColor, stripeColor, darkAccent),
       roughness: 0.60,
       metalness: 0.02
@@ -2340,7 +2400,7 @@
     torsoGroup.add(headGroup);
 
     // Sculpted oval head with face texture
-    const headMat = new THREE.MeshStandardMaterial({ map: sharedFaceTex, roughness: 0.54, metalness: 0.02 });
+    const headMat = sm.head;
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.132, 20, 16), headMat);
     head.position.y = 0.115;
     head.scale.set(0.93, 1.05, 0.96);
@@ -2356,7 +2416,7 @@
 
     // Rich natural Japanese dark hair with layered volume
     const hairColors = [0x0f0d0c, 0x1a130f, 0x111012, 0x221813];
-    const hairMat = new THREE.MeshStandardMaterial({
+    const hairMat = makeBodyMat({
       color: hairColors[player.num % hairColors.length],
       roughness: 0.72,
       metalness: 0.04
@@ -2453,25 +2513,29 @@
     camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 110);
     updateCameraTransform();
 
-    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer = new THREE.WebGLRenderer({
+      antialias: !State.isMobileDevice,
+      powerPreference: 'high-performance'
+    });
+    const initDpr = window.devicePixelRatio || 1;
+    renderer.setPixelRatio(State.litePerf ? Math.min(initDpr, 1.0) : Math.min(initDpr, 1.5));
     renderer.setSize(container.clientWidth, container.clientHeight);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = !State.litePerf;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
     container.appendChild(renderer.domElement);
 
     // Realistic Japanese gymnasium multi-source lighting
-    const hemi = new THREE.HemisphereLight(0xfff8eb, 0x6b4e37, 0.72);
-    scene.add(hemi);
+    hemiLight = new THREE.HemisphereLight(0xfff8eb, 0x6b4e37, 0.72);
+    scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0xfffaf0, 0.92);
+    dirLight = new THREE.DirectionalLight(0xfffaf0, 0.92);
     dirLight.position.set(7.5, 17, 9.5);
-    dirLight.castShadow = true;
-    dirLight.shadow.mapSize.width = 2048;
-    dirLight.shadow.mapSize.height = 2048;
+    dirLight.castShadow = !State.litePerf;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
     dirLight.shadow.camera.near = 2;
     dirLight.shadow.camera.far = 42;
     dirLight.shadow.bias = -0.0004;
@@ -2484,14 +2548,14 @@
     scene.add(dirLight);
 
     // Cool daylight fill from left clerestory gym windows
-    const windowFill = new THREE.DirectionalLight(0xdbeafe, 0.34);
+    windowFill = new THREE.DirectionalLight(0xdbeafe, 0.34);
     windowFill.position.set(-14, 9, -3);
     scene.add(windowFill);
 
-    // Warm overhead gym lamp specular pools
-    const lamp1 = new THREE.PointLight(0xfff1d6, 0.42, 26, 1.5);
+    // Warm overhead gym lamp specular pools (disabled in Lightweight Mode for mobile GPU savings)
+    lamp1 = new THREE.PointLight(0xfff1d6, 0.42, 26, 1.5);
     lamp1.position.set(0, 9.5, -5.5);
-    const lamp2 = new THREE.PointLight(0xfff1d6, 0.42, 26, 1.5);
+    lamp2 = new THREE.PointLight(0xfff1d6, 0.42, 26, 1.5);
     lamp2.position.set(0, 9.5, 5.5);
     scene.add(lamp1, lamp2);
 
@@ -2500,12 +2564,14 @@
     const woodRough = makeWoodRoughnessTexture();
     const gymFloor = new THREE.Mesh(
       new THREE.PlaneGeometry(31, 38),
-      new THREE.MeshStandardMaterial({
-        map: woodTex,
-        roughnessMap: woodRough,
-        roughness: 0.58,
-        metalness: 0.04
-      })
+      State.isMobileDevice
+        ? new THREE.MeshLambertMaterial({ map: woodTex })
+        : new THREE.MeshStandardMaterial({
+            map: woodTex,
+            roughnessMap: woodRough,
+            roughness: 0.58,
+            metalness: 0.04
+          })
     );
     gymFloor.rotation.x = -Math.PI / 2;
     gymFloor.receiveShadow = true;
@@ -2542,8 +2608,8 @@
 
     // Gymnasium enclosure walls (single-sided FrontSide so orbiting outside never blocks the camera!)
     const wallH = 10.5;
-    const wallStageMat = new THREE.MeshStandardMaterial({ map: makeGymWallTexture(true), roughness: 0.85, side: THREE.FrontSide });
-    const wallSideMat = new THREE.MeshStandardMaterial({ map: makeGymWallTexture(false), roughness: 0.85, side: THREE.FrontSide });
+    const wallStageMat = new THREE.MeshLambertMaterial({ map: makeGymWallTexture(true), side: THREE.FrontSide });
+    const wallSideMat = new THREE.MeshLambertMaterial({ map: makeGymWallTexture(false), side: THREE.FrontSide });
 
     const farWall = new THREE.Mesh(new THREE.PlaneGeometry(31, wallH), wallStageMat);
     farWall.position.set(0, wallH / 2, -19);
@@ -2565,7 +2631,7 @@
     scene.add(rightWall);
 
     // Structural steel/concrete wall pilasters along far & left walls
-    const pillarMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.75 });
+    const pillarMat = new THREE.MeshLambertMaterial({ color: 0xcbd5e1 });
     for (let z = -15; z <= 15; z += 7.5) {
       const pL = new THREE.Mesh(new THREE.BoxGeometry(0.45, wallH, 0.55), pillarMat);
       pL.position.set(-15.28, wallH / 2, z);
@@ -2576,7 +2642,7 @@
     }
 
     // Crisp official 5cm white court lines
-    const lineMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
+    const lineMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
     const addLine = (w, l, x, z) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l), lineMat);
       m.rotation.x = -Math.PI / 2;
@@ -2763,10 +2829,15 @@
     digPulseRing.position.y = 0.03;
     scene.add(digPulseRing);
 
+    const trailGeo = new THREE.BufferGeometry();
+    trailPosAttr = new THREE.BufferAttribute(new Float32Array(TRAIL_MAX_PTS * 3), 3);
+    trailGeo.setAttribute('position', trailPosAttr);
+    trailGeo.setDrawRange(0, 0);
     trailLine = new THREE.Line(
-      new THREE.BufferGeometry(),
+      trailGeo,
       new THREE.LineBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.65 })
     );
+    trailLine.frustumCulled = false;
     scene.add(trailLine);
 
     tossMarkersGroup = new THREE.Group();
@@ -3379,6 +3450,7 @@
     animState.ballPos.copy(srvPos);
     animState.ballArc = null;
     animState.trailPoints = [];
+    if (trailLine && trailLine.geometry) trailLine.geometry.setDrawRange(0, 0);
     if (ballMesh) ballMesh.position.copy(srvPos);
     if (landingRing) landingRing.material.opacity = 0;
     if (digTapSprite) digTapSprite.visible = false;
@@ -5724,8 +5796,19 @@
       }
 
       animState.trailPoints.push(animState.ballPos.clone());
-      if (animState.trailPoints.length > 22) animState.trailPoints.shift();
-      trailLine.geometry.setFromPoints(animState.trailPoints);
+      if (animState.trailPoints.length > TRAIL_MAX_PTS) animState.trailPoints.shift();
+      if (trailPosAttr) {
+        const pts = animState.trailPoints;
+        const arr = trailPosAttr.array;
+        for (let i = 0; i < pts.length; i++) {
+          const i3 = i * 3;
+          arr[i3] = pts[i].x;
+          arr[i3 + 1] = pts[i].y;
+          arr[i3 + 2] = pts[i].z;
+        }
+        trailPosAttr.needsUpdate = true;
+        trailLine.geometry.setDrawRange(0, pts.length);
+      }
 
       if (t >= 1) {
         animState.ballArc = null;
@@ -6009,6 +6092,42 @@
 
 
 
+    const applyPerfMode = () => {
+      const lite = !!State.litePerf;
+      document.body.classList.toggle('perf-lite', lite);
+      const btnPerf = document.getElementById('btn-perf');
+      if (btnPerf) {
+        btnPerf.textContent = lite ? '⚡軽量' : '✨標準';
+        btnPerf.classList.toggle('lite-on', lite);
+      }
+      if (renderer) {
+        const dpr = window.devicePixelRatio || 1;
+        renderer.setPixelRatio(lite ? Math.min(dpr, 1.0) : Math.min(dpr, 1.5));
+        renderer.shadowMap.enabled = !lite;
+        if (!lite) renderer.shadowMap.needsUpdate = true;
+      }
+      if (dirLight) {
+        dirLight.castShadow = !lite;
+        dirLight.intensity = lite ? 1.08 : 0.92;
+      }
+      if (hemiLight) hemiLight.intensity = lite ? 1.02 : 0.72;
+      if (windowFill) windowFill.visible = !lite;
+      if (lamp1) lamp1.visible = !lite;
+      if (lamp2) lamp2.visible = !lite;
+    };
+    applyPerfMode();
+
+    const perfBtnEl = document.getElementById('btn-perf');
+    if (perfBtnEl) {
+      perfBtnEl.addEventListener('click', () => {
+        State.litePerf = !State.litePerf;
+        applyPerfMode();
+        setCommentary(State.litePerf
+          ? '⚡ 軽量モードON（影・ぼかし・追加ライトを省いてスマホ動作を高速化）'
+          : '✨ 標準画質モードON（リアルタイム影・ジム照明を有効化）');
+      });
+    }
+
     document.getElementById('btn-sound').addEventListener('click', () => {
       Sound.muted = !Sound.muted;
       document.getElementById('btn-sound').textContent = Sound.muted ? '🔇' : '🔊';
@@ -6109,6 +6228,8 @@
       if (!camera || !renderer || !container) return;
       camera.aspect = container.clientWidth / container.clientHeight;
       camera.updateProjectionMatrix();
+      const dpr = window.devicePixelRatio || 1;
+      renderer.setPixelRatio(State.litePerf ? Math.min(dpr, 1.0) : Math.min(dpr, 1.5));
       renderer.setSize(container.clientWidth, container.clientHeight);
     });
   }
