@@ -4391,14 +4391,21 @@
     const contactY = isPowerServe ? 2.62 : (isGreatServe ? 2.42 : 2.12);
     const srvStart = new THREE.Vector3(sx + (isMySrv ? 0.12 : -0.12), contactY, sz + (isMySrv ? -0.28 : 0.28));
 
-    // Aimed target (or default random for opponent / button fallback)
-    const spread = (1.0 - sq) * 1.15;
+    // Aimed target (with natural human dispersion) or varied AI serve (short, mid, deep corners)
+    const spread = 0.24 + (1.0 - sq) * 1.15;
+    const aiSrvRoll = Math.random();
+    const aiSrvZAbs = aiSrvRoll < 0.20
+      ? (1.85 + Math.random() * 1.55)
+      : (aiSrvRoll < 0.65 ? (3.30 + Math.random() * 2.55) : (5.75 + Math.random() * 1.85));
+    const aiSrvX = aiSrvRoll >= 0.65
+      ? ((Math.random() < 0.5 ? -1 : 1) * (1.85 + Math.random() * 1.80))
+      : ((Math.random() - 0.5) * 7.2);
     let targetX = (aimPos && isMySrv)
       ? THREE.MathUtils.clamp(aimPos.x + (Math.random() - 0.5) * spread, -3.75, 3.75)
-      : (Math.random() - 0.5) * 6.4;
+      : THREE.MathUtils.clamp(aiSrvX, -3.68, 3.68);
     let targetZ = (aimPos && isMySrv)
       ? THREE.MathUtils.clamp(aimPos.z + (Math.random() - 0.5) * spread, -7.75, -0.85)
-      : (isMySrv ? -(3.2 + Math.random() * 4.2) : (3.2 + Math.random() * 4.2));
+      : (isMySrv ? -aiSrvZAbs : aiSrvZAbs);
 
     Rally.stage = 'serve_toss';
     Rally.activeSide = isMySrv ? 'opp' : 'my';
@@ -4471,8 +4478,11 @@
         }
 
         // 90%+ -> blazing Power Spike Serve; Great -> sharp fast serve; bad -> slow high lollipop
-        const servePeak = isPowerServe ? 2.38 : (isGreatServe ? 2.95 : (isBadServe ? 5.15 : (4.35 - sq * 1.1)));
-        const serveSpeedHint = isPowerServe ? 15.2 : null;
+        const servePeakJitter = (Math.random() - 0.5) * 0.44;
+        const servePeak = isPowerServe
+          ? (2.38 + (Math.random() - 0.5) * 0.22)
+          : (isGreatServe ? (2.95 + servePeakJitter * 0.7) : (isBadServe ? (5.15 + servePeakJitter) : (4.35 - sq * 1.1 + servePeakJitter)));
+        const serveSpeedHint = isPowerServe ? (14.8 + Math.random() * 1.1) : null;
         const serveSoundKind = isPowerServe ? 'power_spike' : (isGreatServe ? 'great_serve' : 'serve');
         launchBall(srvStart, landPos, servePeak, serveSpeedHint, serveSoundKind, isIncomingToMe ? 'dig' : 'none', () => {
           if (digTapSprite) digTapSprite.visible = false;
@@ -4670,22 +4680,26 @@
 
     if (isNidan) {
       // Setter took the 1st touch -> NEVER double-touch! Nearest teammate takes 2nd ball (二段トス) to DIAGONAL wing only!
-      const nidanX = THREE.MathUtils.clamp(fromPos.x * 0.35 + (isMy ? 0.2 : -0.2), -2.2, 2.2);
-      const nidanZ = signZ * (2.5 + (1.0 - passScore01) * 1.4);
-      setPos = new THREE.Vector3(nidanX, 1.82, nidanZ);
+      const nidanX = THREE.MathUtils.clamp(fromPos.x * 0.35 + (isMy ? 0.2 : -0.2) + (Math.random() - 0.5) * 1.5, -2.8, 2.8);
+      const nidanZ = signZ * THREE.MathUtils.clamp(2.3 + (1.0 - passScore01) * 1.6 + (Math.random() - 0.5) * 1.1, 1.45, 5.2);
+      setPos = new THREE.Vector3(nidanX, 1.74 + Math.random() * 0.26, nidanZ);
       activeSetter = pickNearestCoverPlayer(side, atkTeam, receiver.id, setPos, false);
       Rally.setter = activeSetter;
       const sm = getMeshById(side, activeSetter.id);
       if (sm) sm.userData.moveSpeed = 3.35;
       customZones = assignDiagZones(activeSetter, nidanX);
     } else if (passTier === 'A') {
-      setPos = new THREE.Vector3(isMy ? 0.85 : -0.85, 1.92, signZ * 0.78);
+      // Natural A-pass dispersion around setter's sweet spot (never a rigid fixed pixel)
+      const aSpread = 0.55 + (1.0 - passScore01) * 0.95;
+      const aX = THREE.MathUtils.clamp((isMy ? 0.82 : -0.82) + (Math.random() - 0.5) * aSpread * 1.45, -2.1, 2.1);
+      const aZ = signZ * THREE.MathUtils.clamp(0.84 + (Math.random() - 0.40) * aSpread * 0.95, 0.52, 2.05);
+      setPos = new THREE.Vector3(aX, 1.82 + Math.random() * 0.24, aZ);
     } else {
-      // Worse passScore01 pushes ball further off-net!
+      // Worse passScore01 pushes ball further off-net with broad organic spread
       const scatter = 1.0 - (passScore01 - 0.26) / 0.38; // 0..1
-      const offX = THREE.MathUtils.clamp((Math.random() - 0.5) * (3.2 + scatter * 2.8), -3.2, 3.2);
-      const offZ = signZ * (1.85 + scatter * 3.15);
-      setPos = new THREE.Vector3(offX, 1.75, offZ);
+      const offX = THREE.MathUtils.clamp((Math.random() - 0.5) * (3.6 + scatter * 3.0), -3.55, 3.55);
+      const offZ = signZ * THREE.MathUtils.clamp(1.65 + scatter * 3.25 + (Math.random() - 0.5) * 1.35, 1.05, 6.2);
+      setPos = new THREE.Vector3(offX, 1.68 + Math.random() * 0.26, offZ);
 
       // Only hand off to back-row 二段トス when the ball is genuinely beyond the setter's physical reach!
       const setterMesh = getMeshById(side, setter.id);
@@ -4741,7 +4755,7 @@
         : `乱れた返球（返球精度${Math.round(passScore01 * 100)}%）！セッター#${activeSetter.num}が走って拾う！`);
     }
 
-    const passPeak = isNidan ? 6.05 : (passTier === 'A' ? 5.05 : 4.65);
+    const passPeak = (isNidan ? 5.85 : (passTier === 'A' ? 5.00 : 4.60)) + (Math.random() - 0.5) * 0.85;
     launchBall(fromPos, setPos, passPeak, null, 'pass', 'none', () => {
       resetMoveSpeeds();
       if (isMy && !State.spectatorMode) {
@@ -4801,9 +4815,9 @@
     const isMy = (side === 'my');
     const oppSide = isMy ? 'opp' : 'my';
     const oppTeam = isMy ? State.oppCourt : State.myCourt;
-    const landX = (Math.random() - 0.5) * 5.4;
-    const landZ = isMy ? -(3.2 + Math.random() * 2.8) : (3.2 + Math.random() * 2.8);
-    const landPos = new THREE.Vector3(landX, 0.85, landZ);
+    const landX = (Math.random() - 0.5) * 6.8;
+    const landZ = isMy ? -(2.1 + Math.random() * 4.8) : (2.1 + Math.random() * 4.8);
+    const landPos = new THREE.Vector3(landX, 0.78 + Math.random() * 0.20, landZ);
     const oppRcv = pickNearestCoverPlayer(oppSide, oppTeam, null, landPos, true);
 
     Rally.stage = 'chance_flight';
@@ -4816,7 +4830,7 @@
       setCommentary(`⏱ 時間切れ！#${actor.num}がランダムにチャンスボールで相手コートへ返球！`);
     }
 
-    launchBall(fromPos, landPos, 5.6, null, 'pass', 'none', () => {
+    launchBall(fromPos, landPos, 5.15 + Math.random() * 1.15, null, 'pass', 'none', () => {
       const chPosture = evaluateReceivePosture(oppSide, oppRcv.id, landPos);
       const chScore = THREE.MathUtils.clamp(0.84 + chPosture.passShift, 0.45, 0.98);
       executePassOutcome(oppSide, oppRcv, landPos, chScore, chPosture.tag ? `${chPosture.tag}チャンスボール処理` : 'チャンスボール処理');
@@ -4921,13 +4935,20 @@
     const q = THREE.MathUtils.clamp(tossQuality01, 0, 1);
     const forcedFeint = (q < 0.34);
     const drift = (1.0 - q) * 0.95;
-    const atkX = zoneKey === 'LF' ? (isMy ? -3.05 : 3.05)
-      : (zoneKey === 'CF' ? (isMy ? -0.25 : 0.25) : (isMy ? 2.95 : -2.95));
-    // Ideal toss -> 2.48m (CF 2.32m); bad toss drops down to ~1.86m (below 2.00m net top!)
-    const atkY = zoneKey === 'CF' ? (1.82 + q * 0.50) : (1.86 + q * 0.62);
+    const baseAtkX = zoneKey === 'LF' ? (isMy ? -2.95 : 2.95)
+      : (zoneKey === 'CF' ? (isMy ? -0.20 : 0.20) : (isMy ? 2.88 : -2.88));
+    const setSpread = 0.48 + (1.0 - q) * 0.55;
+    const atkX = THREE.MathUtils.clamp(
+      baseAtkX + (Math.random() - 0.5) * setSpread * (zoneKey === 'CF' ? 1.55 : 1.35),
+      -3.55,
+      3.55
+    );
+    // Ideal toss -> ~2.48m (CF ~2.32m) with organic height variation; bad toss drops below net top
+    const atkY = (zoneKey === 'CF' ? (1.82 + q * 0.50) : (1.86 + q * 0.62)) + (Math.random() - 0.5) * 0.18;
+    const atkZAbs = THREE.MathUtils.clamp(0.88 + drift + (Math.random() - 0.45) * setSpread * 0.95, 0.52, 2.35);
     const atkPos = customAtkPos
       ? customAtkPos.clone()
-      : new THREE.Vector3(atkX, atkY, (isMy ? 0.92 : -0.92) + (isMy ? drift : -drift));
+      : new THREE.Vector3(atkX, atkY, isMy ? atkZAbs : -atkZAbs);
 
     // Keep feet planted at pre-squared facing (ZERO snap-spin at release!):
     // opposite direction -> true back_set; front/diagonal -> front set with subtle torsoY aim!
@@ -4974,9 +4995,10 @@
       }
     }
     // Low/flat arc on bad toss, high clean arc on good toss
-    const setPeak = customAtkPos
-      ? Math.max(atkPos.y + 1.75, 4.10)
-      : ((zoneKey === 'CF' ? (2.15 + q * 1.15) : (2.25 + q * 2.35)) + (Rally.isNidanToss ? 1.85 : 0));
+    const setPeak = (customAtkPos
+      ? Math.max(atkPos.y + 1.65, 3.95)
+      : ((zoneKey === 'CF' ? (2.15 + q * 1.15) : (2.25 + q * 2.35)) + (Rally.isNidanToss ? 1.85 : 0)))
+      + (Math.random() - 0.5) * 0.55;
 
     Rally.stage = 'set_flight';
     Rally.activeSide = side;
@@ -5140,8 +5162,8 @@
     if (numBlockers >= 1 && Math.random() < blockProb) {
       const contactX = blockerMesh ? THREE.MathUtils.lerp(atkPos.x, blockerMesh.position.x, 0.55) : atkPos.x;
       const blkPoint = new THREE.Vector3(contactX, Math.max(2.02, Math.min(atkPos.y - 0.04, 2.32)), 0);
-      const rebX = THREE.MathUtils.clamp(atkPos.x * 0.82 + (Math.random() - 0.5) * 1.8, -3.5, 3.5);
-      const rebZ = isMyAtk ? (1.7 + Math.random() * 2.1) : -(1.7 + Math.random() * 2.1);
+      const rebX = THREE.MathUtils.clamp(atkPos.x * 0.78 + (Math.random() - 0.5) * 2.8, -3.65, 3.65);
+      const rebZ = isMyAtk ? (1.25 + Math.random() * 3.15) : -(1.25 + Math.random() * 3.15);
       const dropPos = new THREE.Vector3(rebX, 0.45, rebZ);
       Rally.stage = 'attack_flight';
       Rally.activeSide = defSide;
@@ -5257,8 +5279,8 @@
         const jitterScore = minD + (Math.random() * 0.45 - 0.22);
         if (jitterScore > bestClearance) { bestClearance = jitterScore; bestSpot = c; }
       });
-      dropX = THREE.MathUtils.clamp(bestSpot.x + (Math.random() - 0.5) * 0.4, -3.55, 3.55);
-      dropZ = bestSpot.z + defSignZ * (Math.random() * 0.35 - 0.15);
+      dropX = THREE.MathUtils.clamp(bestSpot.x + (Math.random() - 0.5) * 1.35, -3.62, 3.62);
+      dropZ = defSignZ * THREE.MathUtils.clamp(Math.abs(bestSpot.z) + (Math.random() - 0.5) * 1.15, 1.35, 7.35);
     } else {
       const defSignZ = isMyAtk ? -1 : 1;
       if (isFeint) {
@@ -5285,27 +5307,27 @@
         const isCenterAtk = Math.abs(atkPos.x) < 0.95;
         const atkSideSign = isCenterAtk ? (Math.random() < 0.5 ? -1 : 1) : Math.sign(atkPos.x);
         const courseRoll = Math.random();
-        if (courseRoll < 0.24) {
+        if (courseRoll < 0.22) {
           // Sharp inner cross (インナー)
-          dropX = -atkSideSign * (1.95 + Math.random() * 1.50);
-          dropZ = defSignZ * (2.60 + Math.random() * 1.75);
-        } else if (courseRoll < 0.48) {
+          dropX = -atkSideSign * (1.35 + Math.random() * 2.25);
+          dropZ = defSignZ * (2.05 + Math.random() * 2.35);
+        } else if (courseRoll < 0.44) {
           // Deep cross corner (ディープクロス)
-          dropX = -atkSideSign * (2.10 + Math.random() * 1.40);
-          dropZ = defSignZ * (5.25 + Math.random() * 1.95);
-        } else if (courseRoll < 0.70) {
+          dropX = -atkSideSign * (1.65 + Math.random() * 1.98);
+          dropZ = defSignZ * (4.85 + Math.random() * 2.65);
+        } else if (courseRoll < 0.66) {
           // Straight down the line (ストレート)
-          dropX = atkSideSign * (2.35 + Math.random() * 1.15);
-          dropZ = defSignZ * (3.95 + Math.random() * 3.25);
-        } else if (courseRoll < 0.88) {
+          dropX = atkSideSign * (1.95 + Math.random() * 1.68);
+          dropZ = defSignZ * (3.15 + Math.random() * 4.35);
+        } else if (courseRoll < 0.84) {
           // Deep seam / back-line corner (奥コース・間狙い)
           const seamSign = Math.random() < 0.5 ? -1 : 1;
-          dropX = seamSign * (0.90 + Math.random() * 2.40);
-          dropZ = defSignZ * (5.60 + Math.random() * 1.60);
+          dropX = seamSign * (0.45 + Math.random() * 3.10);
+          dropZ = defSignZ * (5.10 + Math.random() * 2.40);
         } else {
-          // Occasional hard center / mid-court drive (中央強打)
-          dropX = (Math.random() - 0.5) * 2.6;
-          dropZ = defSignZ * (3.55 + Math.random() * 3.25);
+          // Mid-court / body / off-speed drive (中央〜前後揺さぶり)
+          dropX = (Math.random() - 0.5) * 4.8;
+          dropZ = defSignZ * (2.65 + Math.random() * 4.45);
         }
         // Softly steer away from dead-center of a defender ~65% of the time for livelier angle variety
         if (Math.random() < 0.65) {
@@ -5324,10 +5346,10 @@
           }
         }
       }
-      dropX = THREE.MathUtils.clamp(dropX, -3.50, 3.50);
-      dropZ = defSignZ * THREE.MathUtils.clamp(Math.abs(dropZ), isFeint ? 1.30 : 2.50, 7.25);
+      dropX = THREE.MathUtils.clamp(dropX, -3.62, 3.62);
+      dropZ = defSignZ * THREE.MathUtils.clamp(Math.abs(dropZ), isFeint ? 1.25 : 2.05, 7.45);
     }
-    const nextBallPos = new THREE.Vector3(dropX, 0.72, dropZ);
+    const nextBallPos = new THREE.Vector3(dropX, 0.62 + Math.random() * 0.28, dropZ);
     const nextRcv = pickNearestCoverPlayer(defSide, defTeam, null, nextBallPos, true);
 
     const resolveIncomingAttack = () => {
@@ -5468,7 +5490,7 @@
         if (isIncomingToMe) {
           setTouchCue('✋ ワンタッチ！威力が落ちた！タイミングでタップ！', 'defense');
         }
-        launchBall(blkTouchPos, nextBallPos, 3.65, 5.2, 'block', isIncomingToMe ? 'dig' : 'none', resolveIncomingAttack);
+        launchBall(blkTouchPos, nextBallPos, 3.25 + Math.random() * 1.15, 4.7 + Math.random() * 1.4, 'block', isIncomingToMe ? 'dig' : 'none', resolveIncomingAttack);
       });
       return;
     }
@@ -5500,7 +5522,7 @@
       const dumpDefMesh = getMeshById(defSide, nextRcv.id);
       if (dumpDefMesh) dumpDefMesh.userData.moveSpeed = Math.max(dumpDefMesh.userData.moveSpeed, forcedFeint ? 3.45 : 3.25);
     }
-    const flightPeak = isSetterDump ? 2.42 : (forcedFeint ? 4.25 : (isFeint ? 3.55 : (isPowerSpike ? 2.28 : 2.45)));
+    const flightPeak = (isSetterDump ? 2.46 : (forcedFeint ? 4.20 : (isFeint ? 3.55 : (isPowerSpike ? 2.26 : 2.48)))) + (Math.random() - 0.5) * 0.36;
     const useHardAiSpd = isIncomingToMe || State.spectatorMode;
     const baseSpikeSpd = isSetterDump
       ? (useHardAiSpd ? Math.max(8.2, getDiffCfg().oppSpikeSpeed * 0.80) : (8.8 + tossQuality01 * 1.4))
@@ -5508,7 +5530,7 @@
           ? (getDiffCfg().oppSpikeSpeed + (isPowerSpike ? 2.4 : 0))
           : (10.5 + tossQuality01 * 3.5 + (isPowerSpike ? 4.4 : (timingAcc >= 0.38 ? 1.2 : 0))));
     const rawSpkSpd = Math.max(6.2, baseSpikeSpd + (isSetterDump ? 0 : posSpeedMod));
-    const spikeSpeed = isEmergencyCoverAtk ? Math.min(rawSpkSpd * 0.80, 9.2) : rawSpkSpd;
+    const spikeSpeed = (isEmergencyCoverAtk ? Math.min(rawSpkSpd * 0.80, 9.2) : rawSpkSpd) * (0.93 + Math.random() * 0.14);
     const spkSoundKind = isFeint ? 'set' : (isPowerSpike ? 'power_spike' : 'spike');
 
     launchBall(launchFromPos, nextBallPos, flightPeak, spikeSpeed, spkSoundKind, isIncomingToMe ? 'dig' : 'none', resolveIncomingAttack);
