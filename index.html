@@ -827,6 +827,93 @@
   .diff-card.normal { border-left: 5px solid #f59e0b; }
   .diff-card.hard { border-left: 5px solid #ef4444; }
   .diff-card.spectator { border-left: 5px solid #a855f7; }
+  .diff-card.pvp { border-left: 5px solid #0ea5e9; background: rgba(12, 74, 110, 0.28); }
+  .pvp-section {
+    background: rgba(15, 23, 42, 0.68);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .pvp-section-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: #e2e8f0;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .pvp-code-box {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: 0.22em;
+    text-align: center;
+    color: #38bdf8;
+    background: rgba(2, 6, 23, 0.78);
+    border: 1px dashed rgba(56, 189, 248, 0.55);
+    border-radius: 10px;
+    padding: 10px 8px;
+    margin: 8px 0;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .pvp-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .pvp-input {
+    flex: 1;
+    min-width: 0;
+    background: rgba(2, 6, 23, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.4);
+    border-radius: 10px;
+    color: #f8fafc;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 10px 12px;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .pvp-input:focus { border-color: #38bdf8; }
+  .pvp-status {
+    font-size: 12px;
+    font-weight: 700;
+    color: #93c5fd;
+    background: rgba(30, 58, 138, 0.35);
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    min-height: 34px;
+    display: flex;
+    align-items: center;
+  }
+  .pvp-status.err { color: #fca5a5; background: rgba(127, 29, 29, 0.38); border-color: rgba(239, 68, 68, 0.45); }
+  .pvp-status.ok { color: #86efac; background: rgba(20, 83, 45, 0.42); border-color: rgba(34, 197, 94, 0.48); }
+  .pvp-pill {
+    display: none;
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 6px);
+    left: 8px;
+    z-index: 42;
+    pointer-events: auto;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #e0f2fe;
+    background: rgba(12, 74, 110, 0.90);
+    border: 1px solid rgba(56, 189, 248, 0.55);
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  }
+  .pvp-pill.show { display: inline-flex; align-items: center; gap: 5px; }
   .diff-card-title { font-size: 15px; font-weight: 800; margin-bottom: 3px; display: flex; align-items: center; justify-content: space-between; }
   .diff-card-desc { font-size: 12px; color: #cbd5e1; line-height: 1.45; }
 
@@ -1031,6 +1118,48 @@
         <div class="diff-card-title"><span>👀 観戦モード</span><span style="color:#c084fc;font-size:12px;">ハードAI vs ハードAI</span></div>
         <div class="diff-card-desc">両チームがハード能力で自動対戦！ドラッグで360°自由回転・ピンチ／ホイールでズームして観戦できます（約2秒ごとに自動サーブ）。</div>
       </button>
+      <button class="diff-card pvp" data-diff="pvp">
+        <div class="diff-card-title"><span>🤝 1vs1 オンライン対戦</span><span style="color:#38bdf8;font-size:12px;">部屋コード共有 (PeerJS)</span></div>
+        <div class="diff-card-desc">合言葉（部屋コード）や招待URLを共有して、友達とリアルタイム1vs1対戦！登録不要ですぐ遊べます。</div>
+      </button>
+    </div>
+  </div>
+</div>
+
+<button class="pvp-pill" id="pvp-pill" title="1vs1対戦ステータス">🤝 1vs1</button>
+
+<!-- 1vs1 PeerJS Online Lobby Modal -->
+<div class="modal-backdrop" id="modal-pvp">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">🤝 1vs1 オンライン対戦</div>
+      <button class="modal-close" id="btn-pvp-close">✕</button>
+    </div>
+    <p class="modal-desc">どちらか1人が「部屋をつくる」を押し、部屋コードまたは招待URLを相手に送ってください（ホスト＝青・あおばJVC／ゲスト＝赤・あかねクラブ）。</p>
+    <div class="pvp-status" id="pvp-status">モードを選んで接続を開始してください。</div>
+
+    <div class="pvp-section">
+      <div class="pvp-section-title"><span>🏠 部屋をつくる（ホスト・青）</span><span style="font-size:11px;color:#60a5fa;">先攻サーブ</span></div>
+      <button class="btn-primary" style="width:100%;" id="btn-pvp-host">部屋コードを発行して待機</button>
+      <div id="pvp-host-panel" style="display:none;margin-top:8px;">
+        <div class="pvp-code-box" id="pvp-room-code">-----</div>
+        <div class="pvp-row">
+          <button class="btn-secondary" style="flex:1;" id="btn-pvp-copy-code">📋 コードコピー</button>
+          <button class="btn-secondary" style="flex:1;" id="btn-pvp-copy-url">🔗 招待URLコピー</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="pvp-section">
+      <div class="pvp-section-title"><span>🚪 部屋に入る（ゲスト・赤）</span><span style="font-size:11px;color:#f87171;">合言葉を入力</span></div>
+      <div class="pvp-row">
+        <input class="pvp-input" id="pvp-join-input" type="text" maxlength="8" placeholder="例: K7M4P" autocomplete="off" />
+        <button class="btn-primary" id="btn-pvp-join" style="white-space:nowrap;">接続</button>
+      </div>
+    </div>
+
+    <div class="pvp-row" style="margin-top:6px;">
+      <button class="btn-secondary" style="flex:1;" id="btn-pvp-leave">ソロモードに戻る</button>
     </div>
   </div>
 </div>
@@ -1048,6 +1177,7 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 (function() {
   'use strict';
@@ -1688,7 +1818,426 @@
     ballTargetPos: new THREE.Vector3(),
     digBoost: false,
     coverBoost: false,
+    tossSide: 'my',
     pendingAfterFlight: null
+  };
+
+  // =========================================================
+  // 1vs1 ONLINE MULTIPLAYER (PeerJS WebRTC Host-Authoritative)
+  // =========================================================
+  const Net = {
+    active: false,
+    role: null,        // 'host' | 'guest' | null
+    localSide: 'my',   // 'my' (Host/Blue) | 'opp' (Guest/Red)
+    roomCode: '',
+    peer: null,
+    conn: null,
+    connected: false,
+    lastPosSync: 0,
+    replayingRemote: false,
+    guestTap: { dig: null, cover: null, spike: null },
+
+    isHost() { return this.active && this.role === 'host'; },
+    isGuest() { return this.active && this.role === 'guest'; },
+    isLocalSide(side) { return this.active ? (side === this.localSide) : (side === 'my' && !State.spectatorMode); },
+    isHumanSide(side) { return this.active && this.connected ? true : (side === 'my' && !State.spectatorMode); },
+
+    genCode() {
+      const chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+      let out = '';
+      for (let i = 0; i < 5; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    },
+
+    setStatus(msg, cls) {
+      const el = document.getElementById('pvp-status');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = 'pvp-status' + (cls ? ' ' + cls : '');
+    },
+
+    updatePill() {
+      const pill = document.getElementById('pvp-pill');
+      if (!pill) return;
+      if (!this.active) {
+        pill.classList.remove('show');
+        return;
+      }
+      pill.classList.add('show');
+      const roleTxt = this.role === 'host' ? '青・ホスト' : '赤・ゲスト';
+      const dot = this.connected ? '🟢' : '🟡';
+      pill.textContent = `${dot} 1vs1 ${roleTxt} [${this.roomCode}]`;
+    },
+
+    applyCameraForRole() {
+      if (this.isGuest()) {
+        animState.camTarget.set(0, 0.5, -2.2);
+        animState.camTheta = Math.PI;
+        animState.camPhi = Math.PI / 4;
+        animState.camRadius = 19.8;
+      } else {
+        animState.camTarget.set(0, 0.5, 2.2);
+        animState.camTheta = 0.0;
+        animState.camPhi = Math.PI / 4;
+        animState.camRadius = 19.8;
+      }
+      updateCameraTransform();
+    },
+
+    send(msg) {
+      if (this.conn && this.conn.open) {
+        try { this.conn.send(msg); } catch (e) {}
+      }
+    },
+
+    resetGuestTaps() {
+      this.guestTap.dig = null;
+      this.guestTap.cover = null;
+      this.guestTap.spike = null;
+    },
+
+    disconnect(silent) {
+      if (this.conn) { try { this.conn.close(); } catch (e) {} }
+      if (this.peer) { try { this.peer.destroy(); } catch (e) {} }
+      this.conn = null;
+      this.peer = null;
+      this.active = false;
+      this.connected = false;
+      this.role = null;
+      this.localSide = 'my';
+      this.roomCode = '';
+      this.resetGuestTaps();
+      this.updatePill();
+      const hp = document.getElementById('pvp-host-panel');
+      if (hp) hp.style.display = 'none';
+      if (!silent) {
+        this.applyCameraForRole();
+        setCommentary('1vs1オンライン対戦を終了しました。ソロモードに戻ります。');
+        updateUI();
+      }
+    },
+
+    wireConn(conn) {
+      this.conn = conn;
+      conn.on('open', () => {
+        this.connected = true;
+        this.active = true;
+        State.spectatorMode = false;
+        State.autoPlay = false;
+        State.difficulty = 'normal';
+        this.updatePill();
+        this.setStatus('🟢 接続完了！1vs1対戦を開始します！', 'ok');
+        closeModal('modal-pvp');
+        closeModal('modal-diff');
+        this.applyCameraForRole();
+        if (this.isHost()) {
+          resetMatch();
+          this.broadcastSyncState('🤝 1vs1対戦開始！青（ホスト）のサーブからスタート！');
+        } else {
+          setCommentary('🤝 1vs1対戦開始！赤（ゲスト）として接続しました！');
+          updateUI();
+        }
+      });
+      conn.on('data', (data) => {
+        if (!data || typeof data !== 'object') return;
+        this.onMessage(data);
+      });
+      conn.on('close', () => {
+        const wasConn = this.connected;
+        this.connected = false;
+        this.updatePill();
+        if (wasConn) {
+          this.setStatus('相手との接続が切断されました。', 'err');
+          setCommentary('⚠️ 相手との接続が切断されました。');
+          openModal('modal-pvp');
+        }
+      });
+      conn.on('error', () => {
+        this.setStatus('通信エラーが発生しました。再接続をお試しください。', 'err');
+      });
+    },
+
+    createRoom() {
+      if (typeof Peer === 'undefined') {
+        this.setStatus('PeerJSの読み込みに失敗しました。ネット接続を確認してください。', 'err');
+        return;
+      }
+      this.disconnect(true);
+      this.active = true;
+      this.role = 'host';
+      this.localSide = 'my';
+      this.roomCode = this.genCode();
+      const peerId = 'vb3d-pvp-' + this.roomCode;
+      this.setStatus('PeerJSサーバーへ接続中…');
+      const peer = new Peer(peerId, { debug: 0 });
+      this.peer = peer;
+      peer.on('open', () => {
+        const hp = document.getElementById('pvp-host-panel');
+        const codeEl = document.getElementById('pvp-room-code');
+        if (hp) hp.style.display = 'block';
+        if (codeEl) codeEl.textContent = this.roomCode;
+        this.updatePill();
+        this.setStatus(`🟡 部屋 [${this.roomCode}] を作成しました。相手の接続を待機中…`, '');
+      });
+      peer.on('connection', (conn) => {
+        if (this.connected) { conn.close(); return; }
+        this.wireConn(conn);
+      });
+      peer.on('error', (err) => {
+        this.setStatus('部屋作成エラー: ' + (err && err.type ? err.type : '接続失敗'), 'err');
+      });
+    },
+
+    joinRoom(rawCode) {
+      if (typeof Peer === 'undefined') {
+        this.setStatus('PeerJSの読み込みに失敗しました。ネット接続を確認してください。', 'err');
+        return;
+      }
+      const code = (rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (code.length < 4) {
+        this.setStatus('部屋コード（5文字）を入力してください。', 'err');
+        return;
+      }
+      this.disconnect(true);
+      this.active = true;
+      this.role = 'guest';
+      this.localSide = 'opp';
+      this.roomCode = code;
+      this.updatePill();
+      this.setStatus(`部屋 [${code}] へ接続中…`);
+      const peer = new Peer(undefined, { debug: 0 });
+      this.peer = peer;
+      peer.on('open', () => {
+        const conn = peer.connect('vb3d-pvp-' + code, { reliable: true });
+        this.wireConn(conn);
+      });
+      peer.on('error', (err) => {
+        const msg = (err && err.type === 'peer-unavailable')
+          ? `部屋 [${code}] が見つかりません。コードを確認してください。`
+          : '接続エラー: ' + (err && err.type ? err.type : '接続失敗');
+        this.setStatus(msg, 'err');
+      });
+    },
+
+    broadcastSyncState(commText) {
+      if (!this.isHost() || !this.connected) return;
+      this.send({
+        type: 'sync_state',
+        setNum: State.setNum,
+        setsMy: State.setsMy,
+        setsOpp: State.setsOpp,
+        scoreMy: State.scoreMy,
+        scoreOpp: State.scoreOpp,
+        serving: State.serving,
+        myServeIdx: State.myServeIdx,
+        oppServeIdx: State.oppServeIdx,
+        stoTriggered: State.stoTriggered,
+        momentum: State.momentum,
+        phase: State.phase,
+        mySlots: State.myCourt.map(p => p.slot),
+        oppSlots: State.oppCourt.map(p => p.slot),
+        comm: commText || ''
+      });
+    },
+
+    onMessage(msg) {
+      // ---- HOST receives GUEST inputs ----
+      if (this.isHost()) {
+        if (msg.type === 'serve') {
+          if (State.phase === 'ready' && State.serving === 'opp') {
+            const aim = new THREE.Vector3(
+              THREE.MathUtils.clamp(Number(msg.x) || 0, -3.75, 3.75),
+              0,
+              THREE.MathUtils.clamp(Number(msg.z) || 4.2, 0.85, 7.75)
+            );
+            startRally(aim, THREE.MathUtils.clamp(Number(msg.sq) || 0.6, 0, 1));
+          }
+        } else if (msg.type === 'toss_pick') {
+          if (State.phase === 'toss_choice' && Rally.tossSide === 'opp') {
+            selectTossTarget(msg.zone, THREE.MathUtils.clamp(Number(msg.q) || 0.5, 0, 1));
+          }
+        } else if (msg.type === 'tap') {
+          if (msg.kind === 'dig' || msg.kind === 'cover' || msg.kind === 'spike') {
+            this.guestTap[msg.kind] = { tier: msg.tier || 'good', acc: THREE.MathUtils.clamp(Number(msg.acc) || 0.6, 0, 1) };
+            if (msg.kind === 'dig' && Rally.receiver) {
+              const m = getMeshById('opp', Rally.receiver.id);
+              if (m) m.userData.moveSpeed = (msg.tier === 'just') ? 3.85 : 3.45;
+            } else if (msg.kind === 'cover' && Rally.coverPlayer) {
+              const m = getMeshById('opp', Rally.coverPlayer.id);
+              if (m) m.userData.moveSpeed = (msg.tier === 'just') ? 3.95 : 3.65;
+            }
+          }
+        } else if (msg.type === 'swap_pos') {
+          if (State.phase === 'ready' && Number.isInteger(msg.a) && Number.isInteger(msg.b) &&
+              State.oppCourt[msg.a] && State.oppCourt[msg.b]) {
+            const tmp = State.oppCourt[msg.a].slot;
+            State.oppCourt[msg.a].slot = State.oppCourt[msg.b].slot;
+            State.oppCourt[msg.b].slot = tmp;
+            positionPlayersForPreServe(false);
+            this.broadcastSyncState(`赤チームがフリー配置を変更しました！`);
+          }
+        }
+        return;
+      }
+
+      // ---- GUEST receives HOST authoritative state & events ----
+      if (this.isGuest()) {
+        if (msg.type === 'sync_state') {
+          closeModal('modal-event');
+          hidePointBanner();
+          clearTossMarkers();
+          hideTossTimer();
+          setTouchCue('');
+          cancelServeAim();
+          State.setNum = msg.setNum;
+          State.setsMy = msg.setsMy;
+          State.setsOpp = msg.setsOpp;
+          State.scoreMy = msg.scoreMy;
+          State.scoreOpp = msg.scoreOpp;
+          State.serving = msg.serving;
+          State.myServeIdx = msg.myServeIdx;
+          State.oppServeIdx = msg.oppServeIdx;
+          State.stoTriggered = !!msg.stoTriggered;
+          State.momentum = msg.momentum || 0;
+          State.phase = msg.phase || 'ready';
+          if (Array.isArray(msg.mySlots)) msg.mySlots.forEach((s, i) => { if (State.myCourt[i]) State.myCourt[i].slot = s; });
+          if (Array.isArray(msg.oppSlots)) msg.oppSlots.forEach((s, i) => { if (State.oppCourt[i]) State.oppCourt[i].slot = s; });
+          Rally.stage = 'idle';
+          Rally.digBoost = false;
+          Rally.coverBoost = false;
+          Rally.spikeTapped = false;
+          animState.ballArc = null;
+          animState.serveToss = null;
+          animState.deadBall = null;
+          clearPowerBallFx();
+          clearTrail();
+          if (landingRing) landingRing.material.opacity = 0;
+          if (animState.digTimingGroup) animState.digTimingGroup.visible = false;
+          if (animState.spikeTimingGroup) animState.spikeTimingGroup.visible = false;
+          positionPlayersForPreServe(false);
+          if (msg.comm) setCommentary(msg.comm);
+          updateUI();
+        } else if (msg.type === 'comm') {
+          if (msg.text) setCommentary(msg.text);
+        } else if (msg.type === 'serve_toss') {
+          State.phase = 'rally';
+          Rally.stage = 'serve_toss';
+          Rally.digBoost = false;
+          Rally.coverBoost = false;
+          Rally.spikeTapped = false;
+          cancelServeAim();
+          setTouchCue('');
+          hideTossTimer();
+          updateUI();
+          if (msg.commentary) setCommentary(msg.commentary);
+          animState.serveToss = {
+            active: true,
+            elapsed: 0,
+            dur: 0.34,
+            from: new THREE.Vector3(msg.from[0], msg.from[1], msg.from[2]),
+            to: new THREE.Vector3(msg.to[0], msg.to[1], msg.to[2]),
+            peakY: msg.peakY,
+            isPowerServe: !!msg.isPowerServe,
+            onHit: null
+          };
+        } else if (msg.type === 'ball') {
+          clearTossMarkers();
+          hideTossTimer();
+          State.phase = 'rally';
+          Rally.stage = msg.stage || 'attack_flight';
+          Rally.activeSide = msg.activeSide || 'my';
+          Rally.digBoost = false;
+          Rally.coverBoost = false;
+          Rally.spikeTapped = false;
+          if (msg.setPos) Rally.setterPos.set(msg.setPos[0], msg.setPos[1], msg.setPos[2]);
+          const fromV = new THREE.Vector3(msg.from[0], msg.from[1], msg.from[2]);
+          const toV = new THREE.Vector3(msg.to[0], msg.to[1], msg.to[2]);
+          this.replayingRemote = true;
+          launchBall(fromV, toV, msg.peakY, msg.speedHint, msg.hitSound, msg.cueForOpp || 'none', null);
+          this.replayingRemote = false;
+          if (msg.showSpikeRingOpp && animState.spikeTimingGroup) {
+            animState.spikeTimingGroup.position.copy(toV);
+            animState.spikeTimingGroup.visible = true;
+            setTouchCue('⚡ 空中打点でリングが重なる瞬間にタップ！アタック精度UP！', '');
+          } else if (animState.spikeTimingGroup) {
+            animState.spikeTimingGroup.visible = false;
+          }
+          if (msg.cueForOpp === 'dig') {
+            setTouchCue(msg.isPowerSpike ? '🔥 相手の強烈な一撃！タイミングで死守せよ！' : '👆 ボールが来るタイミングでタップ！', 'defense');
+          } else if (msg.cueForOpp === 'cover') {
+            setTouchCue('🏃 カバー！ボールが来るタイミングでタップ！', 'cover');
+          } else if (!msg.showSpikeRingOpp) {
+            setTouchCue('');
+          }
+          updateUI();
+        } else if (msg.type === 'anim') {
+          const tp = msg.targetPos ? new THREE.Vector3(msg.targetPos[0], msg.targetPos[1], msg.targetPos[2]) : null;
+          this.replayingRemote = true;
+          triggerAnim(msg.side, msg.playerId, msg.animType, tp);
+          this.replayingRemote = false;
+        } else if (msg.type === 'toss_choice') {
+          const setter = State.oppCourt.find(p => p.id === msg.setterId) || pickSetter(State.oppCourt);
+          const sp = new THREE.Vector3(msg.setPos[0], msg.setPos[1], msg.setPos[2]);
+          Rally.oppBlockBiasZone = msg.oppBlockBiasZone || 'LF';
+          enterSetterSlowMoChoice(setter, sp, msg.passTier, msg.slowDuration, !!msg.isNidan, msg.customZones, 'opp');
+        } else if (msg.type === 'toss_wait') {
+          State.phase = 'toss_choice';
+          Rally.stage = 'setter_slow';
+          Rally.tossSide = 'my';
+          Rally.tossTimer = msg.slowDuration || 1.5;
+          clearTossMarkers();
+          hideTossTimer();
+          setTouchCue('⏱ 相手がトスコースを選択中…', 'defense');
+          updateUI();
+        } else if (msg.type === 'point') {
+          State.phase = 'point_pause';
+          Rally.stage = 'idle';
+          clearTossMarkers();
+          hideTossTimer();
+          setTouchCue('');
+          clearPowerBallFx();
+          clearTrail();
+          if (landingRing) landingRing.material.opacity = 0;
+          if (digTapSprite) digTapSprite.visible = false;
+          if (coverTapSprite) coverTapSprite.visible = false;
+          if (animState.digTimingGroup) animState.digTimingGroup.visible = false;
+          if (animState.spikeTimingGroup) animState.spikeTimingGroup.visible = false;
+          if (msg.deadBall) animState.deadBall = { vx: msg.deadBall[0], vy: msg.deadBall[1], vz: msg.deadBall[2], bounces: 0 };
+          State.scoreMy = msg.scoreMy;
+          State.scoreOpp = msg.scoreOpp;
+          State.setsMy = msg.setsMy;
+          State.setsOpp = msg.setsOpp;
+          State.setNum = msg.setNum;
+          State.serving = msg.serving;
+          State.myServeIdx = msg.myServeIdx;
+          State.oppServeIdx = msg.oppServeIdx;
+          State.momentum = msg.momentum || 0;
+          const guestWon = (msg.winner === 'opp');
+          Sound.point(guestWon);
+          showPointBanner(guestWon ? 'あかねクラブ（あなた）得点！' : 'あおばJVC（相手）得点', msg.reason || '', guestWon);
+          updateUI();
+          setTimeout(() => hidePointBanner(), 1400);
+        } else if (msg.type === 'event_modal') {
+          State.phase = 'modal';
+          openEventModal(msg.title, msg.desc, msg.statsArr || [], 'ホストの進行を待っています…', null);
+          const okBtn = document.getElementById('btn-event-ok');
+          if (okBtn) okBtn.disabled = true;
+        } else if (msg.type === 'pos') {
+          if (Array.isArray(msg.my)) {
+            msg.my.forEach((p, i) => {
+              const m = playerMeshes.my[i];
+              if (m && p) { m.userData.netPos = p; }
+            });
+          }
+          if (Array.isArray(msg.opp)) {
+            msg.opp.forEach((p, i) => {
+              const m = playerMeshes.opp[i];
+              if (m && p) { m.userData.netPos = p; }
+            });
+          }
+        }
+      }
+    }
   };
 
   function resetMatch() {
@@ -1802,8 +2351,13 @@
     const aimCopy = sa.targetPos.clone();
     const q = sa.quality01;
     cancelServeAim();
-    if (State.phase === 'ready' && State.serving === 'my') {
-      startRally(aimCopy, q);
+    if (State.phase === 'ready' && State.serving === Net.localSide) {
+      if (Net.isGuest()) {
+        Net.send({ type: 'serve', x: aimCopy.x, z: aimCopy.z, sq: q });
+        setTouchCue('🏐 サーブ送信中…', '');
+      } else {
+        startRally(aimCopy, q);
+      }
     }
     return true;
   }
@@ -3276,39 +3830,42 @@
     document.getElementById('freeze-vignette').classList.remove('active');
   }
 
-  function spawn3DTossMarkers(setter, allowedZones) {
+  function spawn3DTossMarkers(setter, allowedZones, side) {
     clearTossMarkers();
-    const lfP = findPlayerBySlot(State.myCourt, 0);
-    const cfP = findPlayerBySlot(State.myCourt, 1);
-    const rbP = findPlayerBySlot(State.myCourt, 5);
+    const isMy = (side !== 'opp');
+    const sgn = isMy ? 1 : -1;
+    const teamArr = isMy ? State.myCourt : State.oppCourt;
+    const lfP = findPlayerBySlot(teamArr, 0);
+    const cfP = findPlayerBySlot(teamArr, 1);
+    const rbP = findPlayerBySlot(teamArr, 5);
     const bias = Rally.oppBlockBiasZone;
 
     const allSpecs = {
       LF: {
-        zone: 'LF', x: -3.05, y: 2.35, z: 0.95,
+        zone: 'LF', x: -3.05 * sgn, y: 2.35, z: 0.95 * sgn,
         title: `レフト #${lfP.num}`,
         sub: bias === 'LF' ? 'ブロック2枚' : '空きあり!',
         color: bias === 'LF' ? 0xef4444 : 0x10b981,
         bg: bias === 'LF' ? 'rgba(220,38,38,0.92)' : 'rgba(5,150,105,0.92)'
       },
       CF: {
-        zone: 'CF', x: -0.25, y: 1.55, z: 1.25,
+        zone: 'CF', x: -0.25 * sgn, y: 1.55, z: 1.25 * sgn,
         title: `センター速攻 #${cfP.num}`,
         sub: bias === 'CF' ? 'ブロック厚め' : '速攻チャンス!',
         color: bias === 'CF' ? 0xf59e0b : 0x10b981,
         bg: bias === 'CF' ? 'rgba(217,119,6,0.92)' : 'rgba(5,150,105,0.92)'
       },
       RB: {
-        zone: 'RB', x: 2.95, y: 2.35, z: 0.95,
+        zone: 'RB', x: 2.95 * sgn, y: 2.35, z: 0.95 * sgn,
         title: `ライト #${rbP.num}`,
         sub: bias === 'RB' ? 'ブロック2枚' : 'フリー狙い!',
         color: bias === 'RB' ? 0xef4444 : 0x10b981,
         bg: bias === 'RB' ? 'rgba(220,38,38,0.92)' : 'rgba(5,150,105,0.92)'
       },
       DUMP: {
-        zone: 'DUMP', x: 0.0, y: 0.72, z: -2.45,
+        zone: 'DUMP', x: 0.0, y: 0.72, z: -2.45 * sgn,
         title: `ツーアタック #${setter.num}`,
-        sub: State.oppDefense === 'deep' ? '前空き・有効!' : '奇襲',
+        sub: (isMy ? State.oppDefense : State.defense) === 'deep' ? '前空き・有効!' : '奇襲',
         color: 0xe60012,
         bg: 'rgba(185,28,28,0.96)'
       }
@@ -3390,8 +3947,9 @@
     );
     raycaster.setFromCamera(ndc, camera);
 
-    // 1) Setter Slow-Motion: Tap directly on 3D marker or court lane
+    // 1) Setter Slow-Motion: Tap directly on 3D marker or court lane (only if local player's toss!)
     if (State.phase === 'toss_choice') {
+      if (Net.active && Rally.tossSide !== Net.localSide) return;
       const hits = raycaster.intersectObjects(tossHitMeshes, false);
       if (hits.length > 0 && hits[0].object.userData.tossZone) {
         selectTossTarget(hits[0].object.userData.tossZone);
@@ -3400,20 +3958,23 @@
       const pt = new THREE.Vector3();
       if (raycaster.ray.intersectPlane(courtPlane, pt)) {
         if (Math.abs(pt.x) <= 6.2 && Math.abs(pt.z) <= 10.0) {
+          const sgn = (Net.localSide === 'opp') ? -1 : 1;
+          const lx = pt.x * sgn;
+          const lz = pt.z * sgn;
           const allowed = Rally.availableTossZones;
           let zone = 'LF';
           if (allowed.length === 1) {
             zone = allowed[0];
-          } else if (pt.z < -1.35 && Math.abs(pt.x) < 2.1 && allowed.includes('DUMP')) {
+          } else if (lz < -1.35 && Math.abs(lx) < 2.1 && allowed.includes('DUMP')) {
             zone = 'DUMP';
           } else if (allowed.length === 2) {
             const xMap = { LF: -3.05, CF: -0.25, RB: 2.95 };
-            const d0 = Math.abs(pt.x - (xMap[allowed[0]] ?? 0));
-            const d1 = Math.abs(pt.x - (xMap[allowed[1]] ?? 0));
+            const d0 = Math.abs(lx - (xMap[allowed[0]] ?? 0));
+            const d1 = Math.abs(lx - (xMap[allowed[1]] ?? 0));
             zone = d0 <= d1 ? allowed[0] : allowed[1];
           } else {
-            if (pt.x < -1.15) zone = 'LF';
-            else if (pt.x > 1.15) zone = 'RB';
+            if (lx < -1.15) zone = 'LF';
+            else if (lx > 1.15) zone = 'RB';
             else zone = 'CF';
           }
           selectTossTarget(zone);
@@ -3439,12 +4000,13 @@
       return Math.hypot(tx - sx, ty - sy) <= (pxTol || 78);
     };
 
-    // 1.5) Our Attack Timing Tap during set_flight: must tap near the mid-air attack ring!
-    if (State.phase === 'rally' && Rally.stage === 'set_flight' && Rally.activeSide === 'my' && !Rally.spikeTapped) {
+    // 1.5) Local Attack Timing Tap during set_flight: must tap near the mid-air attack ring!
+    if (State.phase === 'rally' && Rally.stage === 'set_flight' && Rally.activeSide === Net.localSide && !Rally.spikeTapped) {
       if (!isNearLandingTarget(1.65, 86, Rally.ballTargetPos.y)) return;
       Rally.spikeTapped = true;
       const res = evaluateReceiveTiming(BALANCE.attackTimingSweetT);
       Rally.spikeTimingAcc = res.acc;
+      if (Net.isGuest()) Net.send({ type: 'tap', kind: 'spike', tier: res.tier, acc: res.acc });
       if (animState.spikeTimingGroup) animState.spikeTimingGroup.visible = false;
       const tapPct = Math.round(res.acc * 100);
       if (res.acc >= 0.80) {
@@ -3455,7 +4017,7 @@
           const hitAim = new THREE.Vector3(
             THREE.MathUtils.clamp(-Rally.ballTargetPos.x * 0.45, -2.5, 2.5),
             0.75,
-            -4.8
+            Net.localSide === 'opp' ? 4.8 : -4.8
           );
           tapShockwaveOuter.position.copy(Rally.ballTargetPos);
           tapShockwaveInner.position.copy(Rally.ballTargetPos);
@@ -3484,7 +4046,7 @@
     }
 
     // 2) Bad Receive Cover (C-cut) / Block Cover: tap near the cover ring (or off-screen edge arrow!)
-    if (State.phase === 'rally' && (Rally.stage === 'cover_flight' || Rally.stage === 'block_cover_flight') && Rally.activeSide === 'my' && !Rally.coverBoost) {
+    if (State.phase === 'rally' && (Rally.stage === 'cover_flight' || Rally.stage === 'block_cover_flight') && Rally.activeSide === Net.localSide && !Rally.coverBoost) {
       if (isNearLandingTarget(1.85, 80, 0.45)) {
         activateCoverBoost();
       }
@@ -3492,7 +4054,7 @@
     }
 
     // 3) Opponent Attack / Serve: tap near the receive ring for JUST receive!
-    if (State.phase === 'rally' && Rally.activeSide === 'my' &&
+    if (State.phase === 'rally' && Rally.activeSide === Net.localSide &&
         (Rally.stage === 'attack_flight' || Rally.stage === 'serve_flight') && !Rally.digBoost) {
       if (isNearLandingTarget(1.85, 80, 0.45)) {
         activateDigBoost();
@@ -3534,6 +4096,7 @@
     const res = evaluateReceiveTiming();
     Rally.digTimingAcc = res.acc;
     Rally.digTimingTier = res.tier;
+    if (Net.isGuest()) Net.send({ type: 'tap', kind: 'dig', tier: res.tier, acc: res.acc });
     if (digTapSprite) digTapSprite.visible = false;
     if (animState.digTimingGroup) animState.digTimingGroup.visible = false;
     if (res.tier === 'just') {
@@ -3566,6 +4129,7 @@
     const res = evaluateReceiveTiming();
     Rally.coverTimingAcc = res.acc;
     Rally.coverTimingTier = res.tier;
+    if (Net.isGuest()) Net.send({ type: 'tap', kind: 'cover', tier: res.tier, acc: res.acc });
     if (coverTapSprite) coverTapSprite.visible = false;
     if (animState.digTimingGroup) animState.digTimingGroup.visible = false;
     if (animState.digTimingGroup) animState.digTimingGroup.visible = false;
@@ -3617,7 +4181,7 @@
     if (wrap && sa.active) {
       if (camera && renderer) {
         const rect = renderer.domElement.getBoundingClientRect();
-        const anchor = _tmpVecA.set(0, 0.1, 1.85).project(camera);
+        const anchor = _tmpVecA.set(0, 0.1, Net.localSide === 'opp' ? -1.85 : 1.85).project(camera);
         const ax = rect.left + (anchor.x * 0.5 + 0.5) * rect.width;
         const ay = rect.top + (-anchor.y * 0.5 + 0.5) * rect.height;
         wrap.style.left = ax.toFixed(1) + 'px';
@@ -3669,15 +4233,18 @@
         return;
       }
 
-      // Our serve: 2-tap system (1st tap on opponent's court locks target & starts gauge; 2nd tap locks gauge & serves!)
-      if (State.phase === 'ready' && State.serving === 'my') {
+      // Local serve: 2-tap system (1st tap on opponent's court locks target & starts gauge; 2nd tap locks gauge & serves!)
+      if (State.phase === 'ready' && State.serving === Net.localSide) {
         const sa = animState.serveAim;
         if (sa.active) {
           commitServeAim();
           return;
         }
         const pt = raycastCourtPoint(e.clientX, e.clientY);
-        if (pt && pt.z <= 0.4 && pt.z >= -9.0 && Math.abs(pt.x) <= 4.8) {
+        const oppCourtHit = (Net.localSide === 'my')
+          ? (pt && pt.z <= 0.4 && pt.z >= -9.0 && Math.abs(pt.x) <= 4.8)
+          : (pt && pt.z >= -0.4 && pt.z <= 9.0 && Math.abs(pt.x) <= 4.8);
+        if (oppCourtHit) {
           sa.active = true;
           sa.phase = 0.08;
           sa.rawWave = 0.08;
@@ -3685,7 +4252,9 @@
           sa.targetPos.set(
             THREE.MathUtils.clamp(pt.x, -3.75, 3.75),
             0,
-            THREE.MathUtils.clamp(pt.z, -7.75, -0.85)
+            Net.localSide === 'my'
+              ? THREE.MathUtils.clamp(pt.z, -7.75, -0.85)
+              : THREE.MathUtils.clamp(pt.z, 0.85, 7.75)
           );
           if (animState.serveAimGroup) {
             animState.serveAimGroup.position.set(sa.targetPos.x, 0, sa.targetPos.z);
@@ -3724,7 +4293,7 @@
       }
 
       if (animState.pointerMoved < 18) {
-        if (State.phase === 'ready' && State.serving === 'opp') {
+        if (State.phase === 'ready' && State.serving === 'opp' && !Net.active) {
           startRally();
           return;
         }
@@ -4170,6 +4739,26 @@
     if (!isContinueDrop) { clearTrail(); pushTrailPoint(from); }
     Rally.ballTargetPos.copy(to);
     Rally.pendingAfterFlight = onArrive;
+    if (Net.isHost() && Net.connected && !Net.replayingRemote) {
+      Net.resetGuestTaps();
+      const oppCue = (Rally.activeSide === 'opp' && (Rally.stage === 'serve_flight' || Rally.stage === 'attack_flight'))
+        ? 'dig'
+        : ((Rally.activeSide === 'opp' && (Rally.stage === 'cover_flight' || Rally.stage === 'block_cover_flight')) ? 'cover' : 'none');
+      Net.send({
+        type: 'ball',
+        from: [Number(from.x.toFixed(3)), Number(from.y.toFixed(3)), Number(from.z.toFixed(3))],
+        to: [Number(to.x.toFixed(3)), Number(to.y.toFixed(3)), Number(to.z.toFixed(3))],
+        peakY: Number(peakY.toFixed(3)),
+        speedHint: speedHint || null,
+        hitSound: hitSound || 'none',
+        stage: Rally.stage,
+        activeSide: Rally.activeSide,
+        isPowerSpike: (hitSound === 'power_spike'),
+        cueForOpp: oppCue,
+        showSpikeRingOpp: (Rally.stage === 'set_flight' && Rally.activeSide === 'opp'),
+        setPos: [Number(Rally.setterPos.x.toFixed(3)), Number(Rally.setterPos.y.toFixed(3)), Number(Rally.setterPos.z.toFixed(3))]
+      });
+    }
 
     if (landingRing) {
       landingRing.position.set(to.x, 0.025, to.z);
@@ -4250,6 +4839,15 @@
   }
 
   function triggerAnim(side, playerId, type, targetPos) {
+    if (Net.isHost() && Net.connected && !Net.replayingRemote) {
+      Net.send({
+        type: 'anim',
+        side,
+        playerId,
+        animType: type,
+        targetPos: targetPos ? [Number(targetPos.x.toFixed(2)), Number(targetPos.y.toFixed(2)), Number(targetPos.z.toFixed(2))] : null
+      });
+    }
     const m = getMeshById(side, playerId);
     if (!m) return;
     const ud = m.userData;
@@ -4371,7 +4969,7 @@
 
     // Serve quality from 2-tap timing (0..1); opponent scales with difficulty (oppServeBonus)
     const dCfgSrv = getDiffCfg();
-    const isHumanSrv = isMySrv && !State.spectatorMode;
+    const isHumanSrv = Net.isHumanSide(srvSide);
     const sq = isHumanSrv
       ? (typeof serveQuality01 === 'number' ? THREE.MathUtils.clamp(serveQuality01, 0, 1) : 0.58)
       : THREE.MathUtils.clamp(0.42 + (dCfgSrv.oppServeBonus || 0) + Math.random() * 0.36, 0.42, 0.96);
@@ -4400,11 +4998,11 @@
     const aiSrvX = aiSrvRoll >= 0.65
       ? ((Math.random() < 0.5 ? -1 : 1) * (1.85 + Math.random() * 1.80))
       : ((Math.random() - 0.5) * 7.2);
-    let targetX = (aimPos && isMySrv)
+    let targetX = (aimPos && isHumanSrv)
       ? THREE.MathUtils.clamp(aimPos.x + (Math.random() - 0.5) * spread, -3.75, 3.75)
       : THREE.MathUtils.clamp(aiSrvX, -3.68, 3.68);
-    let targetZ = (aimPos && isMySrv)
-      ? THREE.MathUtils.clamp(aimPos.z + (Math.random() - 0.5) * spread, -7.75, -0.85)
+    let targetZ = (aimPos && isHumanSrv)
+      ? THREE.MathUtils.clamp(aimPos.z + (Math.random() - 0.5) * spread, isMySrv ? -7.75 : 0.85, isMySrv ? -0.85 : 7.75)
       : (isMySrv ? -aiSrvZAbs : aiSrvZAbs);
 
     Rally.stage = 'serve_toss';
@@ -4429,6 +5027,16 @@
       animState.digPulse = 0.85;
     }
 
+    if (Net.isHost() && Net.connected) {
+      Net.send({
+        type: 'serve_toss',
+        from: [Number(tossStart.x.toFixed(3)), Number(tossStart.y.toFixed(3)), Number(tossStart.z.toFixed(3))],
+        to: [Number(srvStart.x.toFixed(3)), Number(srvStart.y.toFixed(3)), Number(srvStart.z.toFixed(3))],
+        peakY: Number((contactY + (isPowerServe ? 0.46 : 0.36)).toFixed(3)),
+        isPowerServe: isPowerServe,
+        commentary: document.getElementById('commentary').textContent
+      });
+    }
     // Phase 1: Visible vertical toss from server's left hand, then strike at exact contact moment!
     animState.serveToss = {
       active: true,
@@ -4489,13 +5097,16 @@
           if (animState.digTimingGroup) animState.digTimingGroup.visible = false;
           const rcvMeshSrv = getMeshById(Rally.activeSide, receiver.id);
           const srvRcvDist = rcvMeshSrv ? Math.hypot(rcvMeshSrv.position.x - landPos.x, rcvMeshSrv.position.z - landPos.z) : 1.5;
-          const timingTier = (isIncomingToMe && Rally.digBoost) ? (Rally.digTimingTier || 'good') : 'none';
+          const isGuestRcvSrv = (Net.isHost() && isMySrv && Net.guestTap.dig);
+          const timingTier = (isIncomingToMe && Rally.digBoost)
+            ? (Rally.digTimingTier || 'good')
+            : (isGuestRcvSrv ? Net.guestTap.dig.tier : 'none');
           const srvMods = getReceiveTimingMods(timingTier, false);
           const srvPosture = evaluateReceivePosture(Rally.activeSide, receiver.id, landPos);
           const tapBonus = srvMods.stat;
           const passTimingShift = srvMods.passShift + srvPosture.passShift;
           const rcvSkill = effectiveStat(receiver, 'rcv', !isMySrv) + 8 + tapBonus + srvPosture.statShift;
-          const srvTapSucceeded = isIncomingToMe && isTapProtected(timingTier);
+          const srvTapSucceeded = (isIncomingToMe || isGuestRcvSrv) && isTapProtected(timingTier);
           let aceProb = srvTapSucceeded ? 0.0 : THREE.MathUtils.clamp((srvSkill - rcvSkill) * 0.0085 + (isPowerServe ? 0.22 : (isGreatServe ? 0.12 : 0.045)), 0.04, isPowerServe ? 0.52 : 0.36);
           if (!srvTapSucceeded) {
             if (srvRcvDist <= 0.75) aceProb = Math.max(0.04, aceProb * (timingTier === 'miss' ? 0.85 : 0.62));
@@ -4621,7 +5232,8 @@
       launchBall(fromPos, coverPos, covPeak, covSpeed, 'shank', isHumanCover ? 'cover' : 'none', () => {
         if (coverTapSprite) coverTapSprite.visible = false;
         if (animState.digTimingGroup) animState.digTimingGroup.visible = false;
-        const covTier = (isMy && Rally.coverBoost) ? (Rally.coverTimingTier || 'good') : 'none';
+        const isGuestCov = (Net.isHost() && !isMy && Net.guestTap.cover);
+        const covTier = (isMy && Rally.coverBoost) ? (Rally.coverTimingTier || 'good') : (isGuestCov ? Net.guestTap.cover.tier : 'none');
         clearCoverState();
 
         const covMesh = getMeshById(side, coverPlayer.id);
@@ -4629,7 +5241,7 @@
         const arrivedCleanly = (covDist <= BALANCE.coverArriveDist);
         const dCfgCov = getDiffCfg();
         const coverStat = effectiveStat(coverPlayer, 'rcv', isMy);
-        const covTapSucceeded = isMy && isTapProtected(covTier);
+        const covTapSucceeded = (isMy || isGuestCov) && isTapProtected(covTier);
         const baseCovProb = covTier === 'good' ? 0.72 : (covTier === 'miss' ? 0.28 : 0.44);
         const proxCovBonus = covDist <= 1.65 ? 0.16 : 0;
         const saveProb = (arrivedCleanly || covTapSucceeded)
@@ -4758,8 +5370,9 @@
     const passPeak = (isNidan ? 5.85 : (passTier === 'A' ? 5.00 : 4.60)) + (Math.random() - 0.5) * 0.85;
     launchBall(fromPos, setPos, passPeak, null, 'pass', 'none', () => {
       resetMoveSpeeds();
-      if (isMy && !State.spectatorMode) {
-        enterSetterSlowMoChoice(activeSetter, setPos, passTier, slowDuration, isNidan, customZones);
+      if ((isMy && !State.spectatorMode) || (Net.isHost() && Net.connected && !isMy)) {
+        const pvpSlow = Net.active ? Math.min(slowDuration, 1.85) : slowDuration;
+        enterSetterSlowMoChoice(activeSetter, setPos, passTier, pvpSlow, isNidan, customZones, side);
       } else {
         const aiChoices = isNidan ? customZones : (passTier === 'A' ? ['LF', 'CF', 'RB'] : ['LF', 'RB']);
         const aiTossQ = THREE.MathUtils.clamp(passScore01 * (isNidan ? 0.65 : (0.65 + Math.random() * 0.3)) + dCfgSlow.oppTossBonus, 0.20, 0.98);
@@ -4837,16 +5450,19 @@
     });
   }
 
-  function enterSetterSlowMoChoice(setter, setPos, passTier, slowDuration, isNidan, customZones) {
+  function enterSetterSlowMoChoice(setter, setPos, passTier, slowDuration, isNidan, customZones, tossSideArg) {
+    const tSide = tossSideArg || 'my';
     State.phase = 'toss_choice';
     Rally.stage = 'setter_slow';
+    Rally.tossSide = tSide;
     Rally.setter = setter;
     Rally.setterPos.copy(setPos);
     Rally.tossTimer = slowDuration;
     Rally.availableTossZones = customZones ? customZones.slice() : ((passTier === 'A') ? ['LF', 'CF', 'RB', 'DUMP'] : ['LF', 'RB']);
     Sound.slowCue();
 
-    playerMeshes.my.forEach(m => {
+    const sideMeshes = (tSide === 'opp') ? playerMeshes.opp : playerMeshes.my;
+    sideMeshes.forEach(m => {
       if (m.userData.playerId === setter.id) {
         m.userData.ring.material.color.setHex(0x38bdf8);
         m.userData.ring.material.opacity = 0.95;
@@ -4855,7 +5471,31 @@
       }
     });
 
-    spawn3DTossMarkers(setter, Rally.availableTossZones);
+    if (Net.isHost() && Net.connected) {
+      if (tSide === 'opp') {
+        clearTossMarkers();
+        hideTossTimer();
+        document.getElementById('freeze-vignette').classList.add('active');
+        setTouchCue('⏱ 相手（赤）がトスコースを選択中…', 'defense');
+        Net.send({
+          type: 'toss_choice',
+          side: 'opp',
+          setterId: setter.id,
+          setPos: [Number(setPos.x.toFixed(3)), Number(setPos.y.toFixed(3)), Number(setPos.z.toFixed(3))],
+          passTier,
+          slowDuration,
+          isNidan: !!isNidan,
+          customZones: customZones ? customZones.slice() : null,
+          oppBlockBiasZone: Rally.oppBlockBiasZone
+        });
+        updateUI();
+        return;
+      } else {
+        Net.send({ type: 'toss_wait', slowDuration });
+      }
+    }
+
+    spawn3DTossMarkers(setter, Rally.availableTossZones, tSide);
     document.getElementById('freeze-vignette').classList.add('active');
     document.getElementById('toss-timer-wrap').classList.add('show');
 
@@ -4894,24 +5534,33 @@
     badge.textContent = `精度 ${pct}% (残${rem.toFixed(2)}s)${warnTxt}`;
   }
 
-  function selectTossTarget(zoneKey) {
+  function selectTossTarget(zoneKey, remoteQuality01) {
     if (State.phase !== 'toss_choice') return;
     if (!Rally.availableTossZones.includes(zoneKey)) return;
 
-    // Continuous 0..1 toss quality strictly from absolute remaining time!
-    const tossQuality01 = THREE.MathUtils.clamp(Rally.tossTimer / getMaxTossWindow(), 0, 1);
+    const maxWin = Net.active ? Math.min(getMaxTossWindow(), 1.85) : getMaxTossWindow();
+    const tossQuality01 = (typeof remoteQuality01 === 'number')
+      ? THREE.MathUtils.clamp(remoteQuality01, 0, 1)
+      : THREE.MathUtils.clamp(Rally.tossTimer / maxWin, 0, 1);
 
     clearTossMarkers();
     hideTossTimer();
     setTouchCue('');
     State.phase = 'rally';
     playerMeshes.my.forEach(m => { m.userData.ring.material.opacity = 0; });
+    playerMeshes.opp.forEach(m => { m.userData.ring.material.opacity = 0; });
     updateUI();
 
+    if (Net.isGuest()) {
+      Net.send({ type: 'toss_pick', zone: zoneKey, q: tossQuality01 });
+      return;
+    }
+
+    const tSide = Rally.tossSide || 'my';
     if (zoneKey === 'DUMP') {
-      executeAttack('my', Rally.setter, Rally.setter, Rally.setterPos, true, true, tossQuality01);
+      executeAttack(tSide, Rally.setter, Rally.setter, Rally.setterPos, true, true, tossQuality01);
     } else {
-      executeSetFromChoice('my', Rally.setter, Rally.setterPos, zoneKey, State.offense === 'feint', tossQuality01);
+      executeSetFromChoice(tSide, Rally.setter, Rally.setterPos, zoneKey, tSide === 'my' && State.offense === 'feint', tossQuality01);
     }
   }
 
@@ -4921,8 +5570,10 @@
     setTouchCue('');
     State.phase = 'rally';
     playerMeshes.my.forEach(m => { m.userData.ring.material.opacity = 0; });
+    playerMeshes.opp.forEach(m => { m.userData.ring.material.opacity = 0; });
     updateUI();
-    executeChanceBall('my', Rally.setter, Rally.setterPos, true);
+    if (Net.isGuest()) return;
+    executeChanceBall(Rally.tossSide || 'my', Rally.setter, Rally.setterPos, true);
   }
 
   function executeSetFromChoice(side, setter, setPos, zoneKey, useFeint, tossQuality01, customAtkPos, customAttacker) {
@@ -5105,14 +5756,18 @@
     // Continuous toss modifier: low toss severely weakens attack & spikes block probability
     const q = THREE.MathUtils.clamp(tossQuality01, 0, 1);
     const tossMod = (q - 0.5) * 34;
-    const timingAcc = (isMyAtk && !isSetterDump && Rally.spikeTapped) ? (Rally.spikeTimingAcc || 0) : 0;
+    const isGuestSpk = (Net.isHost() && !isMyAtk && !isSetterDump && Net.guestTap.spike);
+    const timingAcc = (isMyAtk && !isSetterDump && Rally.spikeTapped)
+      ? (Rally.spikeTimingAcc || 0)
+      : (isGuestSpk ? Net.guestTap.spike.acc : 0);
     const canPowerSpikeBase = !isFeint && !isSetterDump && !forcedFeint && !isEmergencyCoverAtk;
-    const aiPowerRoll = (!isMyAtk || State.spectatorMode) && canPowerSpikeBase && (
+    const isHumanAtkSide = Net.isHumanSide(side);
+    const aiPowerRoll = !isHumanAtkSide && canPowerSpikeBase && (
       (State.difficulty === 'hard' || State.spectatorMode)
         ? (q >= 0.70 && Math.random() < (q >= 0.85 ? 0.52 : 0.36))
         : (State.difficulty === 'normal' && q >= 0.82 && Math.random() < 0.14)
     );
-    const isPowerSpike = canPowerSpikeBase && ((isMyAtk && !State.spectatorMode && timingAcc >= 0.80) || aiPowerRoll);
+    const isPowerSpike = canPowerSpikeBase && ((isHumanAtkSide && timingAcc >= 0.80) || aiPowerRoll);
     const timingStatBonus = isPowerSpike ? (isMyAtk && !State.spectatorMode ? 26 : 22) : (timingAcc >= 0.38 ? 10 : 0);
     const timingBlockReduce = isPowerSpike ? 0.13 : (timingAcc >= 0.38 ? 0.04 : 0);
     // Approach opening ("開けたか") & hitting-spot arrival ("打てる位置にいるか") modifiers!
@@ -5229,7 +5884,8 @@
             const aiCovMeshNow = getMeshById(side, aiCoverPlayer.id);
             const aiCovDist = aiCovMeshNow ? Math.hypot(aiCovMeshNow.position.x - dropPos.x, aiCovMeshNow.position.z - dropPos.z) : 2.0;
             const aiCovStat = effectiveStat(aiCoverPlayer, 'rcv', isMyAtk);
-            const aiSaveChance = (aiCovDist <= BALANCE.coverArriveDist)
+            const gBlkCov = (Net.isHost() && !isMyAtk && Net.guestTap.cover) ? Net.guestTap.cover.tier : 'none';
+            const aiSaveChance = (aiCovDist <= BALANCE.coverArriveDist || isTapProtected(gBlkCov))
               ? 1.0
               : THREE.MathUtils.clamp(dCfg.oppBlockCoverSave + (aiCovDist <= 1.65 ? 0.14 : 0) + (aiCovStat - 75) * 0.005, 0.18, 0.90);
             if (Math.random() < aiSaveChance) {
@@ -5368,7 +6024,10 @@
       const rcvDist = rcvMesh ? Math.hypot(rcvMesh.position.x - dropX, rcvMesh.position.z - dropZ) : 1.6;
 
       // Moderate timing-based dig modifier + physical-proximity rule (never guaranteed 100%)
-      const timingTier = (isIncomingToMe && Rally.digBoost) ? (Rally.digTimingTier || 'good') : 'none';
+      const isGuestDigAtk = (Net.isHost() && isMyAtk && Net.guestTap.dig);
+      const timingTier = (isIncomingToMe && Rally.digBoost)
+        ? (Rally.digTimingTier || 'good')
+        : (isGuestDigAtk ? Net.guestTap.dig.tier : 'none');
       const digMods = getReceiveTimingMods(timingTier, true);
       const digPosture = evaluateReceivePosture(defSide, nextRcv.id, nextBallPos);
       const tapDigBonus = digMods.stat;
@@ -5399,7 +6058,7 @@
 
       clearDigState();
 
-      const digTapSucceeded = isIncomingToMe && isTapProtected(timingTier);
+      const digTapSucceeded = (isIncomingToMe || isGuestDigAtk) && isTapProtected(timingTier);
       const willScore = digTapSucceeded ? false : ((Math.random() < killProb) || (!forcedFeint && Rally.exchange >= 7));
       if (willScore) {
         if (rcvDist <= 1.45 && !isFeint && !isSetterDump && !isOneTouch) {
@@ -5588,8 +6247,25 @@
       }
     }
 
+    if (Net.isHost() && Net.connected) {
+      Net.send({
+        type: 'point',
+        winner: res.winner,
+        reason: res.reason,
+        scoreMy: State.scoreMy,
+        scoreOpp: State.scoreOpp,
+        setsMy: State.setsMy,
+        setsOpp: State.setsOpp,
+        setNum: State.setNum,
+        serving: State.serving,
+        myServeIdx: State.myServeIdx,
+        oppServeIdx: State.oppServeIdx,
+        momentum: State.momentum,
+        deadBall: animState.deadBall ? [Number(animState.deadBall.vx.toFixed(2)), Number(animState.deadBall.vy.toFixed(2)), Number(animState.deadBall.vz.toFixed(2))] : null
+      });
+    }
     Sound.point(isMyWin);
-    showPointBanner(isMyWin ? 'あおばJVC 得点！' : '相手チーム 得点', res.reason, isMyWin);
+    showPointBanner(isMyWin ? 'あおばJVC 得点！' : 'あかねクラブ 得点', res.reason, isMyWin);
     updateUI();
 
     setTimeout(() => {
@@ -5668,6 +6344,7 @@
     State.phase = 'ready';
     positionPlayersForPreServe(false);
     updateUI();
+    if (Net.isHost() && Net.connected) Net.broadcastSyncState();
     if (State.autoPlay) scheduleNextAutoRally();
   }
 
@@ -6208,8 +6885,29 @@
         }
       });
     };
+    if (Net.isGuest() && Net.connected) {
+      const applyRemotePos = (meshes) => {
+        meshes.forEach(m => {
+          const np = m.userData.netPos;
+          if (!np) return;
+          m.position.x = THREE.MathUtils.lerp(m.position.x, np[0], Math.min(1, rawDt * 12));
+          m.position.z = THREE.MathUtils.lerp(m.position.z, np[1], Math.min(1, rawDt * 12));
+          m.userData.targetPos.set(np[0], 0, np[1]);
+        });
+      };
+      applyRemotePos(playerMeshes.my);
+      applyRemotePos(playerMeshes.opp);
+    }
     updateTeam(playerMeshes.my, true);
     updateTeam(playerMeshes.opp, false);
+    if (Net.isHost() && Net.connected && (time - Net.lastPosSync >= 85)) {
+      Net.lastPosSync = time;
+      Net.send({
+        type: 'pos',
+        my: playerMeshes.my.map(m => [Number(m.position.x.toFixed(2)), Number(m.position.z.toFixed(2))]),
+        opp: playerMeshes.opp.map(m => [Number(m.position.x.toFixed(2)), Number(m.position.z.toFixed(2))])
+      });
+    }
 
     if (isSlowMo && tossMarkersGroup) {
       const pulse = 1 + Math.sin(time * 0.012) * 0.14;
@@ -6439,7 +7137,7 @@
       const showCoverCandidate = (
         State.phase === 'rally' &&
         (Rally.stage === 'cover_flight' || Rally.stage === 'block_cover_flight') &&
-        Rally.activeSide === 'my' &&
+        Rally.activeSide === Net.localSide &&
         !Rally.coverBoost &&
         animState.ballArc &&
         renderer && renderer.domElement
@@ -6507,6 +7205,9 @@
   // =========================================================
   function setCommentary(txt) {
     document.getElementById('commentary').textContent = txt;
+    if (Net.isHost() && Net.connected && !Net.replayingRemote) {
+      Net.send({ type: 'comm', text: txt });
+    }
   }
 
   function setTouchCue(text, variant) {
@@ -6560,18 +7261,22 @@
     }
 
     const canAct = (State.phase === 'ready');
+    const myTurnServe = (State.serving === Net.localSide);
+    const localSrv = (Net.localSide === 'opp') ? oppSrv : mySrv;
     const btnRally = document.getElementById('btn-rally');
-    btnRally.disabled = !canAct;
+    btnRally.disabled = !canAct || (Net.active && !myTurnServe);
     btnRally.textContent = State.phase === 'toss_choice'
-      ? '⏱ スロー中：トス先をタップ！'
-      : (State.serving === 'my' ? `🎯 相手コート2回タップでサーブ (#${mySrv.num})` : '🏐 相手サーブ開始');
+      ? (Net.active && Rally.tossSide !== Net.localSide ? '⏱ 相手のトス選択待ち…' : '⏱ スロー中：トス先をタップ！')
+      : (myTurnServe
+          ? `🎯 相手コート2回タップでサーブ (#${localSrv.num})`
+          : (Net.active ? '⏳ 相手のサーブを待機中…' : '🏐 相手サーブ開始'));
 
     const btnAuto = document.getElementById('btn-auto');
+    btnAuto.style.display = Net.active ? 'none' : '';
     btnAuto.textContent = State.autoPlay ? 'オート: ON' : 'オート: OFF';
     btnAuto.classList.toggle('on', State.autoPlay);
 
     document.getElementById('btn-pos').disabled = !canAct;
-
 
     const bottomDock = document.querySelector('.bottom-dock');
     if (bottomDock) bottomDock.classList.toggle('hidden', !canAct || State.spectatorMode);
@@ -6591,8 +7296,13 @@
     grid.innerHTML = statsArr.map(s =>
       `<div class="summary-box"><div class="summary-val">${s.val}</div><div class="summary-lbl">${s.lbl}</div></div>`
     ).join('');
-    document.getElementById('btn-event-ok').textContent = btnText;
+    const okBtn = document.getElementById('btn-event-ok');
+    okBtn.textContent = btnText;
+    okBtn.disabled = false;
     State.pendingEventAction = onOk;
+    if (Net.isHost() && Net.connected) {
+      Net.send({ type: 'event_modal', title, desc, statsArr });
+    }
     openModal('modal-event');
   }
 
@@ -6600,7 +7310,8 @@
     State.posSelectedA = null;
     State.posSelectedB = null;
     const el = document.getElementById('pos-court-list');
-    el.innerHTML = State.myCourt.map((p, i) => `
+    const posTeam = Net.isGuest() ? State.oppCourt : State.myCourt;
+    el.innerHTML = posTeam.map((p, i) => `
       <div class="player-card" data-idx="${i}">
         <div class="p-top">
           <span class="p-num">#${p.num} ${p.name}</span>
@@ -6636,7 +7347,16 @@
   }
 
   function bindUIEvents() {
-    document.getElementById('btn-rally').addEventListener('click', () => startRally());
+    document.getElementById('btn-rally').addEventListener('click', () => {
+      if (Net.isGuest()) {
+        if (State.phase === 'ready' && State.serving === 'opp') {
+          Net.send({ type: 'serve', x: (Math.random() - 0.5) * 6.0, z: 3.2 + Math.random() * 3.8, sq: 0.62 });
+        }
+        return;
+      }
+      if (Net.isHost() && State.serving === 'opp') return;
+      startRally();
+    });
 
     document.getElementById('btn-auto').addEventListener('click', () => {
       State.autoPlay = !State.autoPlay;
@@ -6656,12 +7376,22 @@
       const a = State.posSelectedA;
       const b = State.posSelectedB;
       if (a === null || b === null) return;
+      if (Net.isGuest()) {
+        const tmp = State.oppCourt[a].slot;
+        State.oppCourt[a].slot = State.oppCourt[b].slot;
+        State.oppCourt[b].slot = tmp;
+        Net.send({ type: 'swap_pos', a, b });
+        positionPlayersForPreServe(false);
+        closeModal('modal-pos');
+        return;
+      }
       const tmp = State.myCourt[a].slot;
       State.myCourt[a].slot = State.myCourt[b].slot;
       State.myCourt[b].slot = tmp;
       positionPlayersForPreServe(false);
       closeModal('modal-pos');
       setCommentary(`フリー配置変更：#${State.myCourt[a].num}と#${State.myCourt[b].num}のポジションを入替！`);
+      if (Net.isHost() && Net.connected) Net.broadcastSyncState();
     });
 
     const applyPerfMode = () => {
@@ -6740,6 +7470,12 @@
       card.addEventListener('click', () => {
         Sound.init();
         const chosen = card.getAttribute('data-diff') || 'easy';
+        if (chosen === 'pvp') {
+          closeModal('modal-diff');
+          openModal('modal-pvp');
+          return;
+        }
+        if (Net.active) Net.disconnect(true);
         if (chosen === 'spectator') {
           State.spectatorMode = true;
           State.difficulty = 'hard';
@@ -6779,8 +7515,47 @@
         const fn = State.pendingEventAction;
         State.pendingEventAction = null;
         fn();
+        if (Net.isHost() && Net.connected) Net.broadcastSyncState();
       }
     });
+
+    // 1vs1 PeerJS Lobby bindings
+    document.getElementById('btn-pvp-host').addEventListener('click', () => { Sound.init(); Net.createRoom(); });
+    document.getElementById('btn-pvp-join').addEventListener('click', () => {
+      Sound.init();
+      Net.joinRoom(document.getElementById('pvp-join-input').value);
+    });
+    document.getElementById('btn-pvp-copy-code').addEventListener('click', () => {
+      if (!Net.roomCode) return;
+      if (navigator.clipboard) navigator.clipboard.writeText(Net.roomCode).catch(() => {});
+      Net.setStatus(`📋 部屋コード [${Net.roomCode}] をコピーしました！相手に送ってください。`, 'ok');
+    });
+    document.getElementById('btn-pvp-copy-url').addEventListener('click', () => {
+      if (!Net.roomCode) return;
+      const base = location.href.split('?')[0];
+      const url = `${base}?room=${encodeURIComponent(Net.roomCode)}`;
+      if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
+      Net.setStatus('🔗 招待URLをコピーしました！相手が開くとコード入力済みで入れます。', 'ok');
+    });
+    document.getElementById('btn-pvp-leave').addEventListener('click', () => {
+      Net.disconnect(false);
+      closeModal('modal-pvp');
+      openModal('modal-diff');
+    });
+    document.getElementById('btn-pvp-close').addEventListener('click', () => closeModal('modal-pvp'));
+    document.getElementById('pvp-pill').addEventListener('click', () => openModal('modal-pvp'));
+
+    // Auto-open 1vs1 lobby if invited via ?room=CODE
+    try {
+      const urlRoom = new URLSearchParams(location.search).get('room');
+      if (urlRoom && urlRoom.trim().length >= 4) {
+        const cleanRoom = urlRoom.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+        document.getElementById('pvp-join-input').value = cleanRoom;
+        closeModal('modal-diff');
+        openModal('modal-pvp');
+        Net.setStatus(`招待リンクから部屋 [${cleanRoom}] が入力されました。「接続」を押して対戦開始！`, '');
+      }
+    } catch (e) {}
 
     const coverArrowBtn = document.getElementById('cover-edge-arrow');
     if (coverArrowBtn) {
@@ -6789,7 +7564,7 @@
         e.preventDefault();
         if (State.phase === 'rally' &&
             (Rally.stage === 'cover_flight' || Rally.stage === 'block_cover_flight') &&
-            Rally.activeSide === 'my' && !Rally.coverBoost) {
+            Rally.activeSide === Net.localSide && !Rally.coverBoost) {
           activateCoverBoost();
           coverArrowBtn.classList.remove('show');
         }
@@ -6799,7 +7574,7 @@
     window.addEventListener('keydown', (e) => {
       if (e.code === 'Space' && State.phase === 'ready') {
         e.preventDefault();
-        if (animState.serveAim.active && State.serving === 'my') {
+        if (animState.serveAim.active && State.serving === Net.localSide) {
           commitServeAim();
         } else {
           startRally();
