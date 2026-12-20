@@ -881,6 +881,19 @@
     -webkit-user-select: text;
   }
   .pvp-input:focus { border-color: #38bdf8; }
+  .pvp-select {
+    flex: 1;
+    min-width: 0;
+    background: rgba(2, 6, 23, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.4);
+    border-radius: 9px;
+    color: #f8fafc;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 10px;
+    outline: none;
+  }
+  .pvp-select:focus { border-color: #38bdf8; }
   .pvp-status {
     font-size: 12px;
     font-weight: 700;
@@ -1085,8 +1098,8 @@
     </div>
     <ul class="rule-list">
       <li><strong>3段階難易度＆サーブ操作</strong>：起動時または上部バッジから<strong>かんたん／ノーマル／ハード</strong>を切り替え可能。相手コートを1回目タップで狙う場所を決め、2回目タップでゲージを合わせてサーブを打ちます。</li>
-      <li><strong>統一タイミングリング（レシーブ＆アタック）</strong>：縮小リングが内側の緑リングと重なる瞬間（オレンジ→水色グッド→緑ジャスト）にタップ！レシーブ／カバーでグッド以上ならミス失点を防ぎつつ返球精度が上がります。</li>
-      <li><strong>無段階トス評価＆アタッカーの開き助走</strong>：返球精度に応じてセッターのスロー時間が変化し、難易度別の上限時間に対する残り時間でトス精度（0〜100%）が決まります。アタッカーが助走位置まで開いて打点へ入れれば威力が上がります。</li>
+      <li><strong>統一タイミングリング（レシーブ・トス・アタック）</strong>：縮小リングが内側の緑リングと重なる瞬間（赤→水色グッド→緑ジャスト）にタップ！レシーブ／カバーでグッド以上ならミス失点を防ぎつつ返球精度が上がります。</li>
+      <li><strong>タイミング＆4方向フリック（トス＆アタック）</strong>：トス時はリングに合わせてフリック（◀レフト／▲ツー／▶ライト／▼速攻）、アタック時もフリック（◀左／▲奥／▶右／▼フェイント）で打つコースを自在に打ち分けられます！</li>
       <li><strong>ブロック・ワンタッチ・二段トス</strong>：実際にネット際にいるブロッカーだけがブロック／ワンタッチ（威力減衰）を行います。セッターが1本目を取った時や追えない深い乱れ球は、味方が対角やセンターへ二段トスを上げます。</li>
       <li><strong>小学生公式ルール準拠</strong>：16m×8mコート・ネット2.00m・21点先取3セットマッチ（第3セット15点）・フリーポジション制・STO（セーフティタイムアウト）対応。</li>
     </ul>
@@ -1104,11 +1117,11 @@
     <div class="diff-grid">
       <button class="diff-card easy" data-diff="easy">
         <div class="diff-card-title"><span>🌱 かんたん</span><span style="color:#34d399;font-size:12px;">練習試合レベル</span></div>
-        <div class="diff-card-desc">スロー時間が長く、レシーブ判定も広め。まずは操作や戦術を楽しみたい方向け。</div>
+        <div class="diff-card-desc">タイミング判定が広めで遊びやすい。まずは操作や戦術を楽しみたい方向け。</div>
       </button>
       <button class="diff-card normal" data-diff="normal">
         <div class="diff-card-title"><span>🔥 ノーマル</span><span style="color:#fbbf24;font-size:12px;">地区大会レベル</span></div>
-        <div class="diff-card-desc">相手の能力UP・ブロックフォローも的確に。スロー時間とタイミング判定が引き締まります。</div>
+        <div class="diff-card-desc">相手の能力UP・ブロックフォローも的確に。レシーブ・トス・スパイクのタイミング判定が引き締まります。</div>
       </button>
       <button class="diff-card hard" data-diff="hard">
         <div class="diff-card-title"><span>⚡ ハード</span><span style="color:#f87171;font-size:12px;">全国強豪レベル</span></div>
@@ -1140,6 +1153,17 @@
 
     <div class="pvp-section">
       <div class="pvp-section-title"><span>🏠 部屋をつくる（ホスト・青）</span><span style="font-size:11px;color:#60a5fa;">先攻サーブ</span></div>
+      <div class="pvp-row" style="margin-bottom:8px;">
+        <select class="pvp-select" id="pvp-points-select" aria-label="上限点数">
+          <option value="5">5点マッチ</option>
+          <option value="11">11点マッチ</option>
+          <option value="21" selected>21点マッチ（公式）</option>
+        </select>
+        <select class="pvp-select" id="pvp-deuce-select" aria-label="ジュース設定">
+          <option value="on" selected>ジュースあり</option>
+          <option value="off">ジュースなし</option>
+        </select>
+      </div>
       <button class="btn-primary" style="width:100%;" id="btn-pvp-host">部屋コードを発行して待機</button>
       <div id="pvp-host-panel" style="display:none;margin-top:8px;">
         <div class="pvp-code-box" id="pvp-room-code">-----</div>
@@ -1667,6 +1691,13 @@
   function getDiffCfg() {
     return DIFFICULTY_CONFIG[State.difficulty] || DIFFICULTY_CONFIG.easy;
   }
+  function getSetTargetPoints() {
+    if (Net.active) {
+      const base = Number(State.targetPoints) || 21;
+      return (base === 21 && State.setNum === 3) ? 15 : base;
+    }
+    return (State.setNum === 3) ? 15 : 21;
+  }
   function getMaxTossWindow() {
     return MAX_TOSS_WINDOW_SEC * getDiffCfg().slowMoMult;
   }
@@ -1786,6 +1817,8 @@
     autoPlay: false,
     difficulty: 'easy',
     spectatorMode: false,
+    targetPoints: 21,
+    deuceEnabled: true,
     phase: 'ready', // ready | rally | toss_choice | point_pause | modal | match_over
     stats: { myAces: 0, mySpikes: 0, myBlocks: 0, myErrors: 0, rallies: 0 },
     myCourt: [],
@@ -1819,6 +1852,9 @@
     digBoost: false,
     coverBoost: false,
     tossSide: 'my',
+    tossTapped: false,
+    preselectedToss: null,
+    spikeAimDir: 'auto',
     pendingAfterFlight: null
   };
 
@@ -1835,10 +1871,14 @@
     connected: false,
     lastPosSync: 0,
     lastSeen: 0,
+    rttMs: 70,
+    oneWayMs: 35,
     hbTimer: null,
     joinTimer: null,
+    pendingGuestArrive: null,
+    optimisticServeAt: 0,
     replayingRemote: false,
-    guestTap: { dig: null, cover: null, spike: null },
+    guestTap: { dig: null, cover: null, spike: null, toss: null },
 
     isHost() { return this.active && this.role === 'host'; },
     isGuest() { return this.active && this.role === 'guest'; },
@@ -1869,7 +1909,8 @@
       pill.classList.add('show');
       const roleTxt = this.role === 'host' ? '青・ホスト' : '赤・ゲスト';
       const dot = this.connected ? '🟢' : '🟡';
-      pill.textContent = `${dot} 1vs1 ${roleTxt} [${this.roomCode}]`;
+      const pingTxt = this.connected ? ` ${Math.round(this.rttMs)}ms` : '';
+      pill.textContent = `${dot} 1vs1 ${roleTxt} [${this.roomCode}]${pingTxt}`;
     },
 
     applyCameraForRole() {
@@ -1897,9 +1938,52 @@
       this.guestTap.dig = null;
       this.guestTap.cover = null;
       this.guestTap.spike = null;
+      this.guestTap.toss = null;
+    },
+
+    clearPendingGuestArrive() {
+      if (this.pendingGuestArrive) {
+        clearTimeout(this.pendingGuestArrive.timer);
+        this.pendingGuestArrive = null;
+      }
+    },
+
+    flushGuestArrive() {
+      const p = this.pendingGuestArrive;
+      if (!p) return;
+      clearTimeout(p.timer);
+      this.pendingGuestArrive = null;
+      if (typeof p.cb === 'function') p.cb();
+      if (!animState.ballArc) clearPowerBallFx();
+    },
+
+    runOrDeferGuestArrival(cb) {
+      if (typeof cb !== 'function') return;
+      if (this.isHost() && this.connected && Rally.activeSide === 'opp') {
+        const expectedKind = (Rally.stage === 'serve_flight' || Rally.stage === 'attack_flight')
+          ? 'dig'
+          : ((Rally.stage === 'cover_flight' || Rally.stage === 'block_cover_flight')
+              ? 'cover'
+              : (Rally.stage === 'set_flight'
+                  ? 'spike'
+                  : (Rally.stage === 'pass_flight' ? 'toss' : null)));
+        if (expectedKind && !this.guestTap[expectedKind]) {
+          this.clearPendingGuestArrive();
+          const graceMs = THREE.MathUtils.clamp(Math.round(this.oneWayMs + 45), 55, 165);
+          this.pendingGuestArrive = {
+            cb,
+            kind: expectedKind,
+            timer: setTimeout(() => this.flushGuestArrive(), graceMs)
+          };
+          return;
+        }
+      }
+      cb();
+      if (!animState.ballArc) clearPowerBallFx();
     },
 
     stopHeartbeat() {
+      this.clearPendingGuestArrive();
       if (this.hbTimer) { clearInterval(this.hbTimer); this.hbTimer = null; }
       if (this.joinTimer) { clearTimeout(this.joinTimer); this.joinTimer = null; }
     },
@@ -1907,13 +1991,14 @@
     startHeartbeat() {
       this.stopHeartbeat();
       this.lastSeen = performance.now();
+      this.send({ type: 'hb', ts: performance.now() });
       this.hbTimer = setInterval(() => {
         if (!this.connected) return;
-        this.send({ type: 'hb' });
+        this.send({ type: 'hb', ts: performance.now() });
         if (performance.now() - this.lastSeen > 7500) {
           this.handlePeerLost('相手からの応答が途絶えました（退出または通信切断）。');
         }
-      }, 2500);
+      }, 2000);
     },
 
     handlePeerLost(reason) {
@@ -1949,6 +2034,8 @@
       this.role = null;
       this.localSide = 'my';
       this.roomCode = '';
+      State.targetPoints = 21;
+      State.deuceEnabled = true;
       this.resetGuestTaps();
       this.updatePill();
       const hp = document.getElementById('pvp-host-panel');
@@ -1976,8 +2063,13 @@
         closeModal('modal-diff');
         this.applyCameraForRole();
         if (this.isHost()) {
+          const ptsSel = document.getElementById('pvp-points-select');
+          const dueSel = document.getElementById('pvp-deuce-select');
+          State.targetPoints = ptsSel ? (Number(ptsSel.value) || 21) : 21;
+          State.deuceEnabled = dueSel ? (dueSel.value !== 'off') : true;
+          const ruleLabel = `${State.targetPoints}点マッチ・ジュース${State.deuceEnabled ? 'あり' : 'なし'}`;
           resetMatch();
-          this.broadcastSyncState('🤝 1vs1対戦開始！青（ホスト）のサーブからスタート！');
+          this.broadcastSyncState(`🤝 1vs1対戦開始（${ruleLabel}）！青（ホスト）のサーブからスタート！`);
         } else {
           setCommentary('🤝 1vs1対戦開始！赤（ゲスト）として接続しました！');
           updateUI();
@@ -1986,7 +2078,19 @@
       conn.on('data', (data) => {
         if (!data || typeof data !== 'object') return;
         this.lastSeen = performance.now();
-        if (data.type === 'hb') return;
+        if (data.type === 'hb') {
+          this.send({ type: 'hb_ack', ts: data.ts || 0 });
+          return;
+        }
+        if (data.type === 'hb_ack') {
+          if (data.ts) {
+            const sample = THREE.MathUtils.clamp(performance.now() - data.ts, 4, 600);
+            this.rttMs = this.rttMs * 0.6 + sample * 0.4;
+            this.oneWayMs = Math.round(this.rttMs * 0.5);
+            this.updatePill();
+          }
+          return;
+        }
         if (data.type === 'bye') {
           this.handlePeerLost(this.isGuest() ? 'ホストが部屋を閉じました。' : 'ゲストが退出しました。');
           return;
@@ -2022,8 +2126,12 @@
         const codeEl = document.getElementById('pvp-room-code');
         if (hp) hp.style.display = 'block';
         if (codeEl) codeEl.textContent = this.roomCode;
+        const ptsSel = document.getElementById('pvp-points-select');
+        const dueSel = document.getElementById('pvp-deuce-select');
+        State.targetPoints = ptsSel ? (Number(ptsSel.value) || 21) : 21;
+        State.deuceEnabled = dueSel ? (dueSel.value !== 'off') : true;
         this.updatePill();
-        this.setStatus(`🟡 部屋 [${this.roomCode}] を作成しました。相手の接続を待機中…`, '');
+        this.setStatus(`🟡 部屋 [${this.roomCode}]（${State.targetPoints}点・ジュース${State.deuceEnabled ? 'あり' : 'なし'}）で待機中…`, '');
       });
       peer.on('connection', (conn) => {
         if (this.connected) { conn.close(); return; }
@@ -2083,6 +2191,8 @@
         myServeIdx: State.myServeIdx,
         oppServeIdx: State.oppServeIdx,
         stoTriggered: State.stoTriggered,
+        targetPoints: State.targetPoints,
+        deuceEnabled: State.deuceEnabled,
         momentum: State.momentum,
         phase: State.phase,
         mySlots: State.myCourt.map(p => p.slot),
@@ -2104,18 +2214,30 @@
             startRally(aim, THREE.MathUtils.clamp(Number(msg.sq) || 0.6, 0, 1));
           }
         } else if (msg.type === 'toss_pick') {
-          if (State.phase === 'toss_choice' && Rally.tossSide === 'opp') {
+          if (Rally.stage === 'pass_flight' && Rally.activeSide === 'opp') {
+            this.guestTap.toss = {
+              zone: msg.zone,
+              q: THREE.MathUtils.clamp(Number(msg.q) || 0.5, 0.18, 1.0),
+              tier: msg.tier || 'good'
+            };
+            if (this.pendingGuestArrive && this.pendingGuestArrive.kind === 'toss') {
+              this.flushGuestArrive();
+            }
+          } else if (State.phase === 'toss_choice' && Rally.tossSide === 'opp') {
             selectTossTarget(msg.zone, THREE.MathUtils.clamp(Number(msg.q) || 0.5, 0, 1));
           }
         } else if (msg.type === 'tap') {
           if (msg.kind === 'dig' || msg.kind === 'cover' || msg.kind === 'spike') {
-            this.guestTap[msg.kind] = { tier: msg.tier || 'good', acc: THREE.MathUtils.clamp(Number(msg.acc) || 0.6, 0, 1) };
+            this.guestTap[msg.kind] = { tier: msg.tier || 'good', acc: THREE.MathUtils.clamp(Number(msg.acc) || 0.6, 0, 1), aimDir: msg.aimDir || 'auto' };
             if (msg.kind === 'dig' && Rally.receiver) {
               const m = getMeshById('opp', Rally.receiver.id);
               if (m) m.userData.moveSpeed = (msg.tier === 'just') ? 3.85 : 3.45;
             } else if (msg.kind === 'cover' && Rally.coverPlayer) {
               const m = getMeshById('opp', Rally.coverPlayer.id);
               if (m) m.userData.moveSpeed = (msg.tier === 'just') ? 3.95 : 3.65;
+            }
+            if (this.pendingGuestArrive && this.pendingGuestArrive.kind === msg.kind) {
+              this.flushGuestArrive();
             }
           }
         } else if (msg.type === 'swap_pos') {
@@ -2149,6 +2271,8 @@
           State.myServeIdx = msg.myServeIdx;
           State.oppServeIdx = msg.oppServeIdx;
           State.stoTriggered = !!msg.stoTriggered;
+          if (msg.targetPoints) State.targetPoints = Number(msg.targetPoints) || 21;
+          if (typeof msg.deuceEnabled === 'boolean') State.deuceEnabled = msg.deuceEnabled;
           State.momentum = msg.momentum || 0;
           State.phase = msg.phase || 'ready';
           if (Array.isArray(msg.mySlots)) msg.mySlots.forEach((s, i) => { if (State.myCourt[i]) State.myCourt[i].slot = s; });
@@ -2157,6 +2281,10 @@
           Rally.digBoost = false;
           Rally.coverBoost = false;
           Rally.spikeTapped = false;
+          Rally.tossTapped = false;
+          Rally.preselectedToss = null;
+          Rally.spikeAimDir = 'auto';
+          animState.flick = null;
           animState.ballArc = null;
           animState.serveToss = null;
           animState.deadBall = null;
@@ -2181,16 +2309,19 @@
           hideTossTimer();
           updateUI();
           if (msg.commentary) setCommentary(msg.commentary);
-          animState.serveToss = {
-            active: true,
-            elapsed: 0,
-            dur: 0.34,
-            from: new THREE.Vector3(msg.from[0], msg.from[1], msg.from[2]),
-            to: new THREE.Vector3(msg.to[0], msg.to[1], msg.to[2]),
-            peakY: msg.peakY,
-            isPowerServe: !!msg.isPowerServe,
-            onHit: null
-          };
+          // Skip restarting toss animation if Guest already played optimistic local serve toss
+          if (!(animState.serveToss && (performance.now() - this.optimisticServeAt) < 420)) {
+            animState.serveToss = {
+              active: true,
+              elapsed: 0,
+              dur: 0.34,
+              from: new THREE.Vector3(msg.from[0], msg.from[1], msg.from[2]),
+              to: new THREE.Vector3(msg.to[0], msg.to[1], msg.to[2]),
+              peakY: msg.peakY,
+              isPowerServe: !!msg.isPowerServe,
+              onHit: null
+            };
+          }
         } else if (msg.type === 'ball') {
           clearTossMarkers();
           hideTossTimer();
@@ -2200,16 +2331,44 @@
           Rally.digBoost = false;
           Rally.coverBoost = false;
           Rally.spikeTapped = false;
+          Rally.tossTapped = false;
+          Rally.preselectedToss = null;
+          Rally.spikeAimDir = 'auto';
+          animState.flick = null;
+          playerMeshes.my.forEach(m => { m.userData.ring.material.opacity = 0; });
+          playerMeshes.opp.forEach(m => { m.userData.ring.material.opacity = 0; });
+          const findAnyP = (pid) => pid ? (State.myCourt.find(p => p.id === pid) || State.oppCourt.find(p => p.id === pid) || null) : null;
+          Rally.receiver = findAnyP(msg.receiverId);
+          Rally.coverPlayer = findAnyP(msg.coverId);
+          Rally.setter = findAnyP(msg.setterId);
+          Rally.attacker = findAnyP(msg.attackerId);
+          if (msg.targetZone) Rally.targetZone = msg.targetZone;
           if (msg.setPos) Rally.setterPos.set(msg.setPos[0], msg.setPos[1], msg.setPos[2]);
           const fromV = new THREE.Vector3(msg.from[0], msg.from[1], msg.from[2]);
           const toV = new THREE.Vector3(msg.to[0], msg.to[1], msg.to[2]);
           this.replayingRemote = true;
           launchBall(fromV, toV, msg.peakY, msg.speedHint, msg.hitSound, msg.cueForOpp || 'none', null);
           this.replayingRemote = false;
+          // Compensate one-way network latency by gently advancing local ball elapsed time
+          if (animState.ballArc && this.oneWayMs > 12) {
+            const warpSec = Math.min(animState.ballArc.dur * 0.18, (this.oneWayMs * 0.55) / 1000);
+            animState.ballArc.elapsed += warpSec;
+          }
           if (msg.showSpikeRingOpp && animState.spikeTimingGroup) {
             animState.spikeTimingGroup.position.copy(toV);
             animState.spikeTimingGroup.visible = true;
-            setTouchCue('⚡ 空中打点でリングが重なる瞬間にタップ！アタック精度UP！', '');
+            if (animState.spikeShrinkRing) animState.spikeShrinkRing.scale.set(2.35, 2.35, 1);
+            setTouchCue('⚡ タイミングでフリック！ ◀左 ▲奥 ▶右 ▼フェイント', '');
+          } else if (msg.showTossRingOpp && animState.spikeTimingGroup) {
+            Rally.tossSide = 'opp';
+            Rally.availableTossZones = Array.isArray(msg.availableTossZones) ? msg.availableTossZones.slice() : ['LF', 'RB'];
+            Rally.oppBlockBiasZone = msg.oppBlockBiasZone || 'LF';
+            Rally.passTier = msg.passTier || 'A';
+            Rally.isNidanToss = !!msg.isNidan;
+            animState.spikeTimingGroup.position.copy(toV);
+            animState.spikeTimingGroup.visible = true;
+            if (animState.spikeShrinkRing) animState.spikeShrinkRing.scale.set(2.35, 2.35, 1);
+            setTouchCue(buildTossFlickCue(Rally.availableTossZones, Rally.isNidanToss, Rally.passTier), (!Rally.isNidanToss && Rally.passTier === 'A') ? '' : 'defense');
           } else if (animState.spikeTimingGroup) {
             animState.spikeTimingGroup.visible = false;
           }
@@ -2217,7 +2376,7 @@
             setTouchCue(msg.isPowerSpike ? '🔥 相手の強烈な一撃！タイミングで死守せよ！' : '👆 ボールが来るタイミングでタップ！', 'defense');
           } else if (msg.cueForOpp === 'cover') {
             setTouchCue('🏃 カバー！ボールが来るタイミングでタップ！', 'cover');
-          } else if (!msg.showSpikeRingOpp) {
+          } else if (!msg.showSpikeRingOpp && !msg.showTossRingOpp) {
             setTouchCue('');
           }
           updateUI();
@@ -2323,7 +2482,7 @@
     updateUI();
     setCommentary(State.spectatorMode
       ? '👀 観戦モード開始！ドラッグでカメラ回転・ピンチ／ホイールでズームできます。'
-      : '第1セット開始！レシーブ精度でスロー時間変化＆無段階トス評価！');
+      : '第1セット開始！レシーブ・トス・スパイクをタイミングで繋げよう！');
     if (State.spectatorMode) {
       State.autoPlay = true;
       scheduleNextAutoRally();
@@ -2348,7 +2507,7 @@
     hideTossTimer();
     positionPlayersForPreServe(false);
     updateUI();
-    const targetPts = State.setNum === 3 ? 15 : 21;
+    const targetPts = getSetTargetPoints();
     setCommentary(`第${State.setNum}セット開始！（${targetPts}点先取）`);
     if (State.autoPlay) scheduleNextAutoRally();
   }
@@ -2408,7 +2567,34 @@
     if (State.phase === 'ready' && State.serving === Net.localSide) {
       if (Net.isGuest()) {
         Net.send({ type: 'serve', x: aimCopy.x, z: aimCopy.z, sq: q });
-        setTouchCue('🏐 サーブ送信中…', '');
+        // Optimistic local serve toss so Guest feels 0ms input latency while Host processes!
+        const gServer = State.oppCourt[State.oppServeIdx];
+        const gMesh = gServer ? getMeshById('opp', gServer.id) : null;
+        const gsx = gMesh ? gMesh.position.x : -1.8;
+        const gsz = gMesh ? gMesh.position.z : -8.35;
+        const gPower = (q >= 0.90);
+        const gGreat = (q >= 0.78);
+        const gContactY = gPower ? 2.62 : (gGreat ? 2.42 : 2.12);
+        State.phase = 'rally';
+        Rally.stage = 'serve_toss';
+        Net.optimisticServeAt = performance.now();
+        if (gServer) {
+          Net.replayingRemote = true;
+          triggerAnim('opp', gServer.id, gGreat ? 'serve_jump' : 'serve');
+          Net.replayingRemote = false;
+        }
+        animState.serveToss = {
+          active: true,
+          elapsed: 0,
+          dur: 0.34,
+          from: new THREE.Vector3(gsx + 0.14, 1.15, gsz + 0.24),
+          to: new THREE.Vector3(gsx - 0.12, gContactY, gsz + 0.28),
+          peakY: gContactY + (gPower ? 0.46 : 0.36),
+          isPowerServe: gPower,
+          onHit: null
+        };
+        setTouchCue('');
+        updateUI();
       } else {
         startRally(aimCopy, q);
       }
@@ -3957,8 +4143,25 @@
       tossMarkersGroup.add(orb);
       tossHitMeshes.push(orb);
 
+      const tRingGrp = new THREE.Group();
+      tRingGrp.position.set(sp.x, sp.y, sp.z);
+      const tTarget = new THREE.Mesh(
+        new THREE.RingGeometry(0.46, 0.56, 32),
+        new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0.90, depthTest: false, toneMapped: false })
+      );
+      const tShrink = new THREE.Mesh(
+        new THREE.RingGeometry(0.46, 0.56, 32),
+        new THREE.MeshBasicMaterial({ color: 0xe60012, side: THREE.DoubleSide, transparent: true, opacity: 1.0, depthTest: false, toneMapped: false })
+      );
+      tTarget.renderOrder = 20;
+      tShrink.renderOrder = 21;
+      tShrink.scale.set(2.35, 2.35, 1);
+      tRingGrp.add(tTarget, tShrink);
+      tRingGrp.userData = { tossTimingGroup: true, shrinkRing: tShrink, targetRing: tTarget, tossZone: sp.zone };
+      tossMarkersGroup.add(tRingGrp);
+
       const label = makeLabelSprite(`${sp.title} (${sp.sub})`, sp.bg, 260, 52, 2.2, 0.44);
-      label.position.set(sp.x, sp.y + (sp.zone === 'DUMP' ? 0.55 : 0.68), sp.z);
+      label.position.set(sp.x, sp.y + (sp.zone === 'DUMP' ? 0.62 : 0.76), sp.z);
       label.userData = { tossZone: sp.zone };
       tossMarkersGroup.add(label);
       tossHitMeshes.push(label);
@@ -4054,6 +4257,41 @@
       return Math.hypot(tx - sx, ty - sy) <= (pxTol || 78);
     };
 
+    // 1.2) Real-Time Timing Toss Selection during pass_flight (no slow-motion freeze!)
+    if (State.phase === 'rally' && Rally.stage === 'pass_flight' && Rally.activeSide === Net.localSide && !Rally.tossTapped) {
+      const hits = raycaster.intersectObjects(tossHitMeshes, false);
+      if (hits.length > 0 && hits[0].object.userData.tossZone) {
+        commitRealtimeTossPick(hits[0].object.userData.tossZone);
+        return;
+      }
+      const pt = new THREE.Vector3();
+      if (raycaster.ray.intersectPlane(courtPlane, pt)) {
+        if (Math.abs(pt.x) <= 6.2 && Math.abs(pt.z) <= 10.0) {
+          const sgn = (Net.localSide === 'opp') ? -1 : 1;
+          const lx = pt.x * sgn;
+          const lz = pt.z * sgn;
+          const allowed = Rally.availableTossZones;
+          let zone = 'LF';
+          if (allowed.length === 1) {
+            zone = allowed[0];
+          } else if (lz < -1.35 && Math.abs(lx) < 2.1 && allowed.includes('DUMP')) {
+            zone = 'DUMP';
+          } else if (allowed.length === 2) {
+            const xMap = { LF: -3.05, CF: -0.25, RB: 2.95 };
+            const d0 = Math.abs(lx - (xMap[allowed[0]] ?? 0));
+            const d1 = Math.abs(lx - (xMap[allowed[1]] ?? 0));
+            zone = d0 <= d1 ? allowed[0] : allowed[1];
+          } else {
+            if (lx < -1.15) zone = 'LF';
+            else if (lx > 1.15) zone = 'RB';
+            else zone = 'CF';
+          }
+          commitRealtimeTossPick(zone);
+        }
+      }
+      return;
+    }
+
     // 1.5) Local Attack Timing Tap during set_flight: must tap near the mid-air attack ring!
     if (State.phase === 'rally' && Rally.stage === 'set_flight' && Rally.activeSide === Net.localSide && !Rally.spikeTapped) {
       if (!isNearLandingTarget(1.65, 86, Rally.ballTargetPos.y)) return;
@@ -4113,6 +4351,124 @@
       if (isNearLandingTarget(1.85, 80, 0.45)) {
         activateDigBoost();
       }
+    }
+  }
+
+  function buildTossFlickCue(allowedZones, isNidan, passTier) {
+    const parts = [];
+    if (allowedZones.includes('LF')) parts.push('◀レフト');
+    if (allowedZones.includes('DUMP')) parts.push('▲ツー');
+    if (allowedZones.includes('RB')) parts.push('▶ライト');
+    if (allowedZones.includes('CF')) parts.push('▼速攻');
+    const prefix = isNidan ? '🏐 二段トス！' : (passTier === 'A' ? '🏐 フリックでトス！' : '🏐 乱れ球！');
+    return `${prefix} ${parts.join(' ')}`;
+  }
+
+  function mapFlickToTossZone(dir) {
+    const allowed = Rally.availableTossZones || ['LF', 'RB'];
+    const pickOpen = () => {
+      const open = allowed.find(z => z !== 'DUMP' && z !== Rally.oppBlockBiasZone);
+      return open || allowed[0] || 'LF';
+    };
+    if (dir === 'left') return allowed.includes('LF') ? 'LF' : (allowed.includes('CF') ? 'CF' : allowed[0]);
+    if (dir === 'right') return allowed.includes('RB') ? 'RB' : (allowed.includes('CF') ? 'CF' : allowed[allowed.length - 1]);
+    if (dir === 'up') return allowed.includes('DUMP') ? 'DUMP' : (allowed.includes('CF') ? 'CF' : pickOpen());
+    if (dir === 'down') return allowed.includes('CF') ? 'CF' : (allowed.includes('DUMP') ? 'DUMP' : pickOpen());
+    return pickOpen();
+  }
+
+  function commitRealtimeTossPick(zoneKey, preRes) {
+    if (State.phase !== 'rally' || Rally.stage !== 'pass_flight' || Rally.activeSide !== Net.localSide || Rally.tossTapped) return;
+    if (!Rally.availableTossZones.includes(zoneKey)) return;
+
+    Rally.tossTapped = true;
+    animState.flick = null;
+    const res = preRes || evaluateReceiveTiming(BALANCE.attackTimingSweetT);
+    const tossQ = THREE.MathUtils.clamp(res.acc * (Rally.isNidanToss ? 0.90 : 1.0), 0.18, 1.0);
+    Rally.preselectedToss = { zone: zoneKey, q: tossQ, tier: res.tier };
+
+    clearTossMarkers();
+    if (animState.spikeTimingGroup) animState.spikeTimingGroup.visible = false;
+    playerMeshes.my.forEach(m => { m.userData.ring.material.opacity = 0; });
+    playerMeshes.opp.forEach(m => { m.userData.ring.material.opacity = 0; });
+
+    if (Net.isGuest()) {
+      Net.send({ type: 'toss_pick', zone: zoneKey, q: tossQ, tier: res.tier });
+    }
+
+    const zoneLabelMap = { LF: '◀レフト', CF: '▼センター速攻', RB: '▶ライト', DUMP: '▲ツーアタック' };
+    const zLabel = zoneLabelMap[zoneKey] || zoneKey;
+    const pct = Math.round(tossQ * 100);
+    if (res.tier === 'just') {
+      Sound.digBoost();
+      triggerGreenPulse(Rally.setterPos);
+      setTouchCue(`⚡ ジャストトス！${zLabel} (${pct}%)`, 'boosted');
+    } else if (res.tier === 'good') {
+      Sound.digBoost();
+      triggerGreenPulse(Rally.setterPos);
+      setTouchCue(`✨ ナイスタイミング！${zLabel} (${pct}%)`, 'boosted');
+    } else {
+      if (landingRing) landingRing.material.color.setHex(0xef4444);
+      setTouchCue(`⚠️ タイミング早い！${zLabel} (${pct}%・低め)`, 'cover');
+    }
+  }
+
+  function commitRealtimeSpikeFlick(dir, preRes) {
+    if (State.phase !== 'rally' || Rally.stage !== 'set_flight' || Rally.activeSide !== Net.localSide || Rally.spikeTapped) return;
+    Rally.spikeTapped = true;
+    animState.flick = null;
+    const aimMap = { left: 'left', right: 'right', up: 'deep', down: 'feint', tap: 'auto', auto: 'auto', deep: 'deep', feint: 'feint' };
+    const aimDir = aimMap[dir] || 'auto';
+    Rally.spikeAimDir = aimDir;
+
+    const res = preRes || evaluateReceiveTiming(BALANCE.attackTimingSweetT);
+    Rally.spikeTimingAcc = res.acc;
+    if (Net.isGuest()) Net.send({ type: 'tap', kind: 'spike', tier: res.tier, acc: res.acc, aimDir });
+    if (animState.spikeTimingGroup) animState.spikeTimingGroup.visible = false;
+
+    const aimLabelMap = { left: '◀左コース', right: '▶右コース', deep: '▲奥コース', feint: '▼フェイント', auto: '' };
+    const aimTag = aimLabelMap[aimDir] ? ` ${aimLabelMap[aimDir]}` : '';
+    const tapPct = Math.round(res.acc * 100);
+
+    if (aimDir === 'feint') {
+      Rally.spikeTimingLabel = (res.tier === 'just' || res.tier === 'good') ? 'good' : 'early';
+      Sound.digBoost();
+      triggerGreenPulse(Rally.ballTargetPos);
+      setTouchCue(`🪶 軟打フェイント！(${tapPct}%)`, 'boosted');
+      return;
+    }
+
+    if (res.acc >= 0.80) {
+      Rally.spikeTimingLabel = 'just';
+      triggerGreenPulse(Rally.ballTargetPos);
+      if (tapShockwaveOuter && tapShockwaveInner) {
+        const hitAim = new THREE.Vector3(
+          THREE.MathUtils.clamp(-Rally.ballTargetPos.x * 0.45, -2.5, 2.5),
+          0.75,
+          Net.localSide === 'opp' ? 4.8 : -4.8
+        );
+        tapShockwaveOuter.position.copy(Rally.ballTargetPos);
+        tapShockwaveInner.position.copy(Rally.ballTargetPos);
+        tapShockwaveOuter.lookAt(hitAim);
+        tapShockwaveInner.lookAt(hitAim);
+        animState.tapShockDir.subVectors(hitAim, Rally.ballTargetPos).normalize();
+        tapShockwaveOuter.scale.set(0.48, 0.48, 1);
+        tapShockwaveInner.scale.set(0.38, 0.38, 1);
+        tapShockwaveOuter.material.opacity = 0.46;
+        tapShockwaveInner.material.opacity = 0.30;
+        tapShockwaveOuter.visible = true;
+        tapShockwaveInner.visible = true;
+        animState.tapShockPulse = 1.0;
+      }
+      setTouchCue(`🔥 超強烈ジャストミート${aimTag}(${tapPct}%)！`, 'boosted');
+    } else if (res.tier === 'just' || res.tier === 'good') {
+      Rally.spikeTimingLabel = 'good';
+      Sound.digBoost();
+      triggerGreenPulse(Rally.ballTargetPos);
+      setTouchCue(`✨ ナイスタイミング${aimTag}(${tapPct}%)！`, 'boosted');
+    } else {
+      Rally.spikeTimingLabel = 'early';
+      setTouchCue(`タイミング早すぎ${aimTag}！通常アタック`, '');
     }
   }
 
@@ -4281,7 +4637,29 @@
       // In Spectator Mode, drag freely rotates the 3D camera (no gameplay taps)
       if (State.spectatorMode) return;
 
-      // Instant response on pointerdown for toss choice, receive dig, and cover taps!
+      // Flick gesture start for real-time Toss (pass_flight) and Spike (set_flight)!
+      if (State.phase === 'rally' && Rally.activeSide === Net.localSide) {
+        if (Rally.stage === 'pass_flight' && !Rally.tossTapped) {
+          animState.flick = {
+            mode: 'toss',
+            startX: e.clientX,
+            startY: e.clientY,
+            timingRes: evaluateReceiveTiming(BALANCE.attackTimingSweetT)
+          };
+          return;
+        }
+        if (Rally.stage === 'set_flight' && !Rally.spikeTapped) {
+          animState.flick = {
+            mode: 'spike',
+            startX: e.clientX,
+            startY: e.clientY,
+            timingRes: evaluateReceiveTiming(BALANCE.attackTimingSweetT)
+          };
+          return;
+        }
+      }
+
+      // Instant response on pointerdown for receive dig, cover taps, and legacy toss_choice
       if (State.phase === 'toss_choice' || State.phase === 'rally') {
         handleCanvasTap(e.clientX, e.clientY);
         return;
@@ -4326,6 +4704,24 @@
       animState.pointerMoved += Math.hypot(dx, dy);
       animState.lastPointer = { x: e.clientX, y: e.clientY };
 
+      if (animState.flick) {
+        const fdx = e.clientX - animState.flick.startX;
+        const fdy = e.clientY - animState.flick.startY;
+        if (Math.hypot(fdx, fdy) >= 24) {
+          const dir = Math.abs(fdx) >= Math.abs(fdy)
+            ? (fdx < 0 ? 'left' : 'right')
+            : (fdy < 0 ? 'up' : 'down');
+          const fl = animState.flick;
+          animState.flick = null;
+          if (fl.mode === 'toss') {
+            commitRealtimeTossPick(mapFlickToTossZone(dir), fl.timingRes);
+          } else if (fl.mode === 'spike') {
+            commitRealtimeSpikeFlick(dir, fl.timingRes);
+          }
+        }
+        return;
+      }
+
       if (State.spectatorMode) {
         if (pinchDist !== null) return;
         animState.camTheta -= dx * 0.0068;
@@ -4338,6 +4734,22 @@
     });
 
     window.addEventListener('pointerup', (e) => {
+      if (animState.flick) {
+        const fl = animState.flick;
+        animState.flick = null;
+        const fdx = e.clientX - fl.startX;
+        const fdy = e.clientY - fl.startY;
+        const dir = Math.hypot(fdx, fdy) >= 14
+          ? (Math.abs(fdx) >= Math.abs(fdy) ? (fdx < 0 ? 'left' : 'right') : (fdy < 0 ? 'up' : 'down'))
+          : 'tap';
+        if (fl.mode === 'toss') {
+          commitRealtimeTossPick(mapFlickToTossZone(dir), fl.timingRes);
+        } else if (fl.mode === 'spike') {
+          commitRealtimeSpikeFlick(dir, fl.timingRes);
+        }
+        animState.isDragging = false;
+        return;
+      }
       if (!animState.isDragging) return;
       animState.isDragging = false;
       if (State.spectatorMode) return;
@@ -4356,6 +4768,7 @@
 
     window.addEventListener('pointercancel', () => {
       animState.isDragging = false;
+      animState.flick = null;
       pinchDist = null;
     });
 
@@ -4812,6 +5225,7 @@
       const oppCue = (Rally.activeSide === 'opp' && (Rally.stage === 'serve_flight' || Rally.stage === 'attack_flight'))
         ? 'dig'
         : ((Rally.activeSide === 'opp' && (Rally.stage === 'cover_flight' || Rally.stage === 'block_cover_flight')) ? 'cover' : 'none');
+      Net.clearPendingGuestArrive();
       Net.send({
         type: 'ball',
         from: [Number(from.x.toFixed(3)), Number(from.y.toFixed(3)), Number(from.z.toFixed(3))],
@@ -4821,9 +5235,19 @@
         hitSound: hitSound || 'none',
         stage: Rally.stage,
         activeSide: Rally.activeSide,
+        receiverId: Rally.receiver ? Rally.receiver.id : null,
+        coverId: Rally.coverPlayer ? Rally.coverPlayer.id : null,
+        setterId: Rally.setter ? Rally.setter.id : null,
+        attackerId: Rally.attacker ? Rally.attacker.id : null,
+        targetZone: Rally.targetZone || 'LF',
         isPowerSpike: (hitSound === 'power_spike'),
         cueForOpp: oppCue,
         showSpikeRingOpp: (Rally.stage === 'set_flight' && Rally.activeSide === 'opp'),
+        showTossRingOpp: (Rally.stage === 'pass_flight' && Rally.activeSide === 'opp'),
+        availableTossZones: (Rally.stage === 'pass_flight') ? Rally.availableTossZones.slice() : null,
+        oppBlockBiasZone: Rally.oppBlockBiasZone || 'LF',
+        passTier: Rally.passTier || 'A',
+        isNidan: !!Rally.isNidanToss,
         setPos: [Number(Rally.setterPos.x.toFixed(3)), Number(Rally.setterPos.y.toFixed(3)), Number(Rally.setterPos.z.toFixed(3))]
       });
     }
@@ -5413,13 +5837,16 @@
     Rally.stage = 'pass_flight';
     Rally.setterPos.copy(setPos);
     Rally.isNidanToss = isNidan;
+    Rally.passTier = passTier;
+    Rally.passScore01 = passScore01;
+    Rally.tossSide = side;
+    Rally.availableTossZones = isNidan
+      ? customZones.slice()
+      : ((passTier === 'A') ? ['LF', 'CF', 'RB', 'DUMP'] : ['LF', 'RB']);
+    Rally.tossTapped = false;
+    Rally.preselectedToss = null;
 
-    // Map continuous passScore01 (0.26..1.0) -> initial slow-mo window (1.15s..3.0s)
-    // 二段トス has slightly shorter ceiling since it's out-of-system by a non-setter
     const dCfgSlow = getDiffCfg();
-    const normPass = THREE.MathUtils.clamp((passScore01 - 0.26) / 0.74, 0, 1);
-    const baseSlow = (1.15 + normPass * (MAX_TOSS_WINDOW_SEC - 1.15)) * dCfgSlow.slowMoMult;
-    const slowDuration = Number(Math.max(0.75, isNidan ? Math.min(2.25 * dCfgSlow.slowMoMult, baseSlow * 0.85) : baseSlow).toFixed(2));
 
     if (isNidan) {
       const hasCF = customZones.includes('CF');
@@ -5438,9 +5865,23 @@
     const passPeak = (isNidan ? 5.85 : (passTier === 'A' ? 5.00 : 4.60)) + (Math.random() - 0.5) * 0.85;
     launchBall(fromPos, setPos, passPeak, null, 'pass', 'none', () => {
       resetMoveSpeeds();
+      clearTossMarkers();
+      if (animState.spikeTimingGroup) animState.spikeTimingGroup.visible = false;
+      playerMeshes.my.forEach(m => { m.userData.ring.material.opacity = 0; });
+      playerMeshes.opp.forEach(m => { m.userData.ring.material.opacity = 0; });
+      setTouchCue('');
+
       if ((isMy && !State.spectatorMode) || (Net.isHost() && Net.connected && !isMy)) {
-        const pvpSlow = Net.active ? Math.min(slowDuration, 1.85) : slowDuration;
-        enterSetterSlowMoChoice(activeSetter, setPos, passTier, pvpSlow, isNidan, customZones, side);
+        const pick = isMy ? Rally.preselectedToss : Net.guestTap.toss;
+        if (pick && Rally.availableTossZones.includes(pick.zone)) {
+          if (pick.zone === 'DUMP') {
+            executeAttack(side, activeSetter, activeSetter, setPos, true, true, pick.q);
+          } else {
+            executeSetFromChoice(side, activeSetter, setPos, pick.zone, isMy && State.offense === 'feint', pick.q);
+          }
+        } else {
+          executeChanceBall(side, activeSetter, setPos, true);
+        }
       } else {
         const aiChoices = isNidan ? customZones : (passTier === 'A' ? ['LF', 'CF', 'RB'] : ['LF', 'RB']);
         const aiTossQ = THREE.MathUtils.clamp(passScore01 * (isNidan ? 0.65 : (0.65 + Math.random() * 0.3)) + dCfgSlow.oppTossBonus, 0.20, 0.98);
@@ -5452,6 +5893,16 @@
         }
       }
     });
+
+    if (Net.isLocalSide(side)) {
+      clearTossMarkers();
+      if (animState.spikeTimingGroup) {
+        animState.spikeTimingGroup.position.copy(setPos);
+        animState.spikeTimingGroup.visible = true;
+        if (animState.spikeShrinkRing) animState.spikeShrinkRing.scale.set(2.35, 2.35, 1);
+      }
+      setTouchCue(buildTossFlickCue(Rally.availableTossZones, isNidan, passTier), (!isNidan && passTier === 'A') ? '' : 'defense');
+    }
   }
 
   function resolveSecondTouchCover(side, coverPlayer, coverPos, covTier, didDive) {
@@ -5508,7 +5959,7 @@
     Rally.exchange += 1;
 
     if (isTimeout) {
-      setCommentary(`⏱ 時間切れ！#${actor.num}がランダムにチャンスボールで相手コートへ返球！`);
+      setCommentary(`⏱ タイミングが合わず、#${actor.num}がチャンスボールで相手コートへ返球！`);
     }
 
     launchBall(fromPos, landPos, 5.15 + Math.random() * 1.15, null, 'pass', 'none', () => {
@@ -5621,6 +6072,11 @@
 
     if (Net.isGuest()) {
       Net.send({ type: 'toss_pick', zone: zoneKey, q: tossQuality01 });
+      if (Rally.setter) {
+        Net.replayingRemote = true;
+        triggerAnim('opp', Rally.setter.id, zoneKey === 'DUMP' ? 'feint' : 'set');
+        Net.replayingRemote = false;
+      }
       return;
     }
 
@@ -5738,11 +6194,14 @@
     Rally.spikeTapped = false;
     Rally.spikeTimingAcc = 0;
     Rally.spikeTimingLabel = 'none';
+    Rally.spikeAimDir = 'auto';
+    animState.flick = null;
 
     if (isMy && !State.spectatorMode && animState.spikeTimingGroup) {
       animState.spikeTimingGroup.position.set(atkPos.x, atkPos.y, atkPos.z);
       animState.spikeTimingGroup.visible = true;
-      setTouchCue('⚡ 空中打点でリングが重なる瞬間にタップ！アタック精度UP！', '');
+      if (animState.spikeShrinkRing) animState.spikeShrinkRing.scale.set(2.35, 2.35, 1);
+      setTouchCue('⚡ タイミングでフリック！ ◀左 ▲奥 ▶右 ▼フェイント', '');
     }
 
     const zoneLabel = zoneKey === 'LF' ? 'レフト' : (zoneKey === 'CF' ? 'センター速攻' : 'ライト');
@@ -5816,7 +6275,15 @@
       return;
     }
 
-    if (!Rally.attackerJumpStarted || isSetterDump) {
+    const isGuestSpk = (Net.isHost() && !isMyAtk && !isSetterDump && Net.guestTap.spike);
+    const humanAimDir = (isMyAtk && !isSetterDump && Rally.spikeTapped)
+      ? (Rally.spikeAimDir || 'auto')
+      : (isGuestSpk ? (Net.guestTap.spike.aimDir || 'auto') : 'auto');
+    if (!isSetterDump && humanAimDir === 'feint') {
+      isFeint = true;
+    }
+
+    if (!Rally.attackerJumpStarted || isSetterDump || humanAimDir === 'feint') {
       triggerAnim(side, attacker.id, (isFeint || isSetterDump) ? 'feint' : 'spike');
     }
     Rally.attackerJumpStarted = false;
@@ -5824,7 +6291,6 @@
     // Continuous toss modifier: low toss severely weakens attack & spikes block probability
     const q = THREE.MathUtils.clamp(tossQuality01, 0, 1);
     const tossMod = (q - 0.5) * 34;
-    const isGuestSpk = (Net.isHost() && !isMyAtk && !isSetterDump && Net.guestTap.spike);
     const timingAcc = (isMyAtk && !isSetterDump && Rally.spikeTapped)
       ? (Rally.spikeTimingAcc || 0)
       : (isGuestSpk ? Net.guestTap.spike.acc : 0);
@@ -6025,6 +6491,19 @@
         // Block deflection scatters widely across the court (kept cleanly inside lines)
         dropX = (Math.random() - 0.5) * 6.9;
         dropZ = defSignZ * (2.4 + Math.random() * 4.8);
+      } else if (humanAimDir === 'left' || humanAimDir === 'right' || humanAimDir === 'deep') {
+        // Player-chosen directional flick course (camera-perspective accurate for both Host & Guest!)
+        const atkViewSign = isMyAtk ? 1 : -1;
+        if (humanAimDir === 'left') {
+          dropX = atkViewSign * -(1.85 + Math.random() * 1.55);
+          dropZ = defSignZ * (3.15 + Math.random() * 3.70);
+        } else if (humanAimDir === 'right') {
+          dropX = atkViewSign * (1.85 + Math.random() * 1.55);
+          dropZ = defSignZ * (3.15 + Math.random() * 3.70);
+        } else {
+          dropX = (Math.random() - 0.5) * 2.5;
+          dropZ = defSignZ * (5.80 + Math.random() * 1.45);
+        }
       } else {
         // Varied volleyball spike courses relative to attacker's position
         // Margins inside ±3.50 / ±7.25 prevent 45° camera parallax from making in-bounds spikes look OUT
@@ -6343,9 +6822,10 @@
   }
 
   function checkSetOrSTO() {
-    const targetPts = (State.setNum === 3) ? 15 : 21;
-    const myWonSet = (State.scoreMy >= targetPts && State.scoreMy - State.scoreOpp >= 2);
-    const oppWonSet = (State.scoreOpp >= targetPts && State.scoreOpp - State.scoreMy >= 2);
+    const targetPts = getSetTargetPoints();
+    const minLead = State.deuceEnabled ? 2 : 1;
+    const myWonSet = (State.scoreMy >= targetPts && State.scoreMy - State.scoreOpp >= minLead);
+    const oppWonSet = (State.scoreOpp >= targetPts && State.scoreOpp - State.scoreMy >= minLead);
 
     if (myWonSet || oppWonSet) {
       Sound.whistle(true);
@@ -6385,7 +6865,7 @@
       return;
     }
 
-    const stoPoint = (State.setNum === 3) ? 8 : 11;
+    const stoPoint = targetPts >= 21 ? 11 : (targetPts >= 15 ? 8 : (targetPts >= 11 ? 6 : 999));
     if (!State.stoTriggered && (State.scoreMy === stoPoint || State.scoreOpp === stoPoint)) {
       State.stoTriggered = true;
       State.phase = 'modal';
@@ -6495,7 +6975,7 @@
       }
     }
 
-    if (!Net.isGuest()) updateAllPlayersLiveTargets();
+    updateAllPlayersLiveTargets();
 
     const updateTeam = (meshes, isMyTeam) => {
       const lerpRate = Math.min(1, dt * 12);
@@ -6954,52 +7434,39 @@
       });
     };
     if (Net.isGuest() && Net.connected && State.phase === 'rally') {
-      const applyRemotePos = (meshes) => {
-        const driftAlpha = Math.min(0.28, rawDt * 4.5);
+      const applyRemoteDrift = (meshes) => {
+        const driftAlpha = Math.min(0.22, rawDt * 3.5);
         meshes.forEach(m => {
           const np = m.userData.netPos;
           if (!np) return;
-          // Drive Guest's 60fps running/turning engine using Host's live targetPos (tx, tz)
-          m.userData.targetPos.set(np[2], 0, np[3]);
-          // Gentle drift correction toward Host's actual (x, z) — snap only if far off
           const err = Math.hypot(np[0] - m.position.x, np[1] - m.position.z);
-          if (err > 1.85) {
+          if (err > 2.2) {
             m.position.x = np[0];
             m.position.z = np[1];
-          } else if (err > 0.22) {
+          } else if (err > 0.45) {
             m.position.x = THREE.MathUtils.lerp(m.position.x, np[0], driftAlpha);
             m.position.z = THREE.MathUtils.lerp(m.position.z, np[1], driftAlpha);
           }
         });
       };
-      applyRemotePos(playerMeshes.my);
-      applyRemotePos(playerMeshes.opp);
+      applyRemoteDrift(playerMeshes.my);
+      applyRemoteDrift(playerMeshes.opp);
     }
     updateTeam(playerMeshes.my, true);
     updateTeam(playerMeshes.opp, false);
-    if (Net.isHost() && Net.connected && State.phase === 'rally' && (time - Net.lastPosSync >= 65)) {
+    if (Net.isHost() && Net.connected && State.phase === 'rally' && (time - Net.lastPosSync >= 220)) {
       const dc = Net.conn && Net.conn.dataChannel;
-      if (!dc || dc.bufferedAmount < 4096) {
+      if (!dc || dc.bufferedAmount < 2048) {
         Net.lastPosSync = time;
         Net.send({
           type: 'pos',
-          my: playerMeshes.my.map(m => [
-            Math.round(m.position.x * 50) / 50,
-            Math.round(m.position.z * 50) / 50,
-            Math.round(m.userData.targetPos.x * 50) / 50,
-            Math.round(m.userData.targetPos.z * 50) / 50
-          ]),
-          opp: playerMeshes.opp.map(m => [
-            Math.round(m.position.x * 50) / 50,
-            Math.round(m.position.z * 50) / 50,
-            Math.round(m.userData.targetPos.x * 50) / 50,
-            Math.round(m.userData.targetPos.z * 50) / 50
-          ])
+          my: playerMeshes.my.map(m => [Math.round(m.position.x * 20) / 20, Math.round(m.position.z * 20) / 20]),
+          opp: playerMeshes.opp.map(m => [Math.round(m.position.x * 20) / 20, Math.round(m.position.z * 20) / 20])
         });
       }
     }
 
-    if (isSlowMo && tossMarkersGroup) {
+    if (tossMarkersGroup && tossMarkersGroup.children.length > 0) {
       const pulse = 1 + Math.sin(time * 0.012) * 0.14;
       tossMarkersGroup.children.forEach(ch => {
         if (ch.userData && ch.userData.pulseMarker) {
@@ -7138,8 +7605,11 @@
         animState.ballArc = null;
         const cb = Rally.pendingAfterFlight;
         Rally.pendingAfterFlight = null;
-        if (typeof cb === 'function') cb();
-        if (!animState.ballArc) clearPowerBallFx();
+        if (typeof cb === 'function') {
+          Net.runOrDeferGuestArrival(cb);
+        } else {
+          if (!animState.ballArc) clearPowerBallFx();
+        }
       }
     }
 
@@ -7212,7 +7682,7 @@
     if (animState.spikeTimingGroup && animState.spikeTimingGroup.visible) {
       animState.spikeTimingGroup.lookAt(camera.position);
     }
-    syncTimingRing(animState.spikeTimingGroup, animState.spikeShrinkRing, Rally.stage === 'set_flight', BALANCE.attackTimingSweetT, false);
+    syncTimingRing(animState.spikeTimingGroup, animState.spikeShrinkRing, Rally.stage === 'set_flight' || Rally.stage === 'pass_flight', BALANCE.attackTimingSweetT, false);
     syncTimingRing(
       animState.digTimingGroup,
       animState.digShrinkRing,
@@ -7327,8 +7797,9 @@
   function updateUI() {
     document.getElementById('score-my').textContent = State.scoreMy;
     document.getElementById('score-opp').textContent = State.scoreOpp;
-    const targetPts = State.setNum === 3 ? 15 : 21;
-    document.getElementById('set-label').textContent = `第${State.setNum}セット (${targetPts}点制)`;
+    const targetPts = getSetTargetPoints();
+    const deuceTxt = State.deuceEnabled ? '' : '・ジュースなし';
+    document.getElementById('set-label').textContent = `第${State.setNum}セット (${targetPts}点制${deuceTxt})`;
     document.getElementById('sets-score').textContent = `SET ${State.setsMy} - ${State.setsOpp}`;
 
     const mySrv = State.myCourt[State.myServeIdx];
@@ -7671,6 +8142,29 @@
           commitServeAim();
         } else {
           startRally();
+        }
+      } else if (State.phase === 'rally' && Rally.stage === 'pass_flight' && Rally.activeSide === Net.localSide && !Rally.tossTapped) {
+        const keyToDir = {
+          ArrowLeft: 'left', KeyA: 'left', Digit1: 'left',
+          ArrowUp: 'up', KeyW: 'up', Digit4: 'up',
+          ArrowRight: 'right', KeyD: 'right', Digit3: 'right',
+          ArrowDown: 'down', KeyS: 'down', Digit2: 'down'
+        };
+        if (keyToDir[e.code]) {
+          e.preventDefault();
+          commitRealtimeTossPick(mapFlickToTossZone(keyToDir[e.code]));
+        }
+      } else if (State.phase === 'rally' && Rally.stage === 'set_flight' && Rally.activeSide === Net.localSide && !Rally.spikeTapped) {
+        const spkMap = {
+          ArrowLeft: 'left', KeyA: 'left',
+          ArrowUp: 'up', KeyW: 'up',
+          ArrowRight: 'right', KeyD: 'right',
+          ArrowDown: 'down', KeyS: 'down',
+          Space: 'tap'
+        };
+        if (spkMap[e.code]) {
+          e.preventDefault();
+          commitRealtimeSpikeFlick(spkMap[e.code]);
         }
       } else if (State.phase === 'toss_choice') {
         const map = { Digit1: 'LF', Digit2: 'CF', Digit3: 'RB', Digit4: 'DUMP' };
