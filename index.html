@@ -2073,7 +2073,9 @@
             const tmp = State.oppCourt[msg.a].slot;
             State.oppCourt[msg.a].slot = State.oppCourt[msg.b].slot;
             State.oppCourt[msg.b].slot = tmp;
-            positionPlayersForPreServe(false);
+            playerMeshes.my.forEach(m => { m.userData.netPos = null; });
+          playerMeshes.opp.forEach(m => { m.userData.netPos = null; });
+          positionPlayersForPreServe(false);
             this.broadcastSyncState(`赤チームがフリー配置を変更しました！`);
           }
         }
@@ -6427,7 +6429,7 @@
       }
     }
 
-    updateAllPlayersLiveTargets();
+    if (!Net.isGuest()) updateAllPlayersLiveTargets();
 
     const updateTeam = (meshes, isMyTeam) => {
       const lerpRate = Math.min(1, dt * 12);
@@ -6887,12 +6889,21 @@
     };
     if (Net.isGuest() && Net.connected) {
       const applyRemotePos = (meshes) => {
+        const driftAlpha = Math.min(0.28, rawDt * 4.5);
         meshes.forEach(m => {
           const np = m.userData.netPos;
           if (!np) return;
-          m.position.x = THREE.MathUtils.lerp(m.position.x, np[0], Math.min(1, rawDt * 12));
-          m.position.z = THREE.MathUtils.lerp(m.position.z, np[1], Math.min(1, rawDt * 12));
-          m.userData.targetPos.set(np[0], 0, np[1]);
+          // Drive Guest's 60fps running/turning engine using Host's live targetPos (tx, tz)
+          m.userData.targetPos.set(np[2], 0, np[3]);
+          // Gentle drift correction toward Host's actual (x, z) — snap only if far off
+          const err = Math.hypot(np[0] - m.position.x, np[1] - m.position.z);
+          if (err > 1.85) {
+            m.position.x = np[0];
+            m.position.z = np[1];
+          } else if (err > 0.22) {
+            m.position.x = THREE.MathUtils.lerp(m.position.x, np[0], driftAlpha);
+            m.position.z = THREE.MathUtils.lerp(m.position.z, np[1], driftAlpha);
+          }
         });
       };
       applyRemotePos(playerMeshes.my);
@@ -6900,13 +6911,26 @@
     }
     updateTeam(playerMeshes.my, true);
     updateTeam(playerMeshes.opp, false);
-    if (Net.isHost() && Net.connected && (time - Net.lastPosSync >= 85)) {
-      Net.lastPosSync = time;
-      Net.send({
-        type: 'pos',
-        my: playerMeshes.my.map(m => [Number(m.position.x.toFixed(2)), Number(m.position.z.toFixed(2))]),
-        opp: playerMeshes.opp.map(m => [Number(m.position.x.toFixed(2)), Number(m.position.z.toFixed(2))])
-      });
+    if (Net.isHost() && Net.connected && State.phase === 'rally' && (time - Net.lastPosSync >= 65)) {
+      const dc = Net.conn && Net.conn.dataChannel;
+      if (!dc || dc.bufferedAmount < 4096) {
+        Net.lastPosSync = time;
+        Net.send({
+          type: 'pos',
+          my: playerMeshes.my.map(m => [
+            Math.round(m.position.x * 50) / 50,
+            Math.round(m.position.z * 50) / 50,
+            Math.round(m.userData.targetPos.x * 50) / 50,
+            Math.round(m.userData.targetPos.z * 50) / 50
+          ]),
+          opp: playerMeshes.opp.map(m => [
+            Math.round(m.position.x * 50) / 50,
+            Math.round(m.position.z * 50) / 50,
+            Math.round(m.userData.targetPos.x * 50) / 50,
+            Math.round(m.userData.targetPos.z * 50) / 50
+          ])
+        });
+      }
     }
 
     if (isSlowMo && tossMarkersGroup) {
