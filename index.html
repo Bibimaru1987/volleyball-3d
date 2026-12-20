@@ -1834,6 +1834,9 @@
     conn: null,
     connected: false,
     lastPosSync: 0,
+    lastSeen: 0,
+    hbTimer: null,
+    joinTimer: null,
     replayingRemote: false,
     guestTap: { dig: null, cover: null, spike: null },
 
@@ -1896,7 +1899,47 @@
       this.guestTap.spike = null;
     },
 
+    stopHeartbeat() {
+      if (this.hbTimer) { clearInterval(this.hbTimer); this.hbTimer = null; }
+      if (this.joinTimer) { clearTimeout(this.joinTimer); this.joinTimer = null; }
+    },
+
+    startHeartbeat() {
+      this.stopHeartbeat();
+      this.lastSeen = performance.now();
+      this.hbTimer = setInterval(() => {
+        if (!this.connected) return;
+        this.send({ type: 'hb' });
+        if (performance.now() - this.lastSeen > 7500) {
+          this.handlePeerLost('相手からの応答が途絶えました（退出または通信切断）。');
+        }
+      }, 2500);
+    },
+
+    handlePeerLost(reason) {
+      if (!this.active) return;
+      this.stopHeartbeat();
+      if (this.conn) { try { this.conn.close(); } catch (e) {} }
+      if (this.peer) { try { this.peer.destroy(); } catch (e) {} }
+      this.conn = null;
+      this.peer = null;
+      this.connected = false;
+      this.updatePill();
+      clearTossMarkers();
+      hideTossTimer();
+      cancelServeAim();
+      setTouchCue('');
+      closeModal('modal-event');
+      State.phase = 'ready';
+      this.setStatus('⚠️ ' + (reason || '相手との接続が切断されました。'), 'err');
+      setCommentary('⚠️ ' + (reason || '相手との接続が切断されました。'));
+      openModal('modal-pvp');
+      updateUI();
+    },
+
     disconnect(silent) {
+      this.stopHeartbeat();
+      if (this.conn && this.conn.open) { try { this.conn.send({ type: 'bye' }); } catch (e) {} }
       if (this.conn) { try { this.conn.close(); } catch (e) {} }
       if (this.peer) { try { this.peer.destroy(); } catch (e) {} }
       this.conn = null;
@@ -1920,8 +1963,10 @@
     wireConn(conn) {
       this.conn = conn;
       conn.on('open', () => {
+        if (this.joinTimer) { clearTimeout(this.joinTimer); this.joinTimer = null; }
         this.connected = true;
         this.active = true;
+        this.startHeartbeat();
         State.spectatorMode = false;
         State.autoPlay = false;
         State.difficulty = 'normal';
@@ -1940,20 +1985,21 @@
       });
       conn.on('data', (data) => {
         if (!data || typeof data !== 'object') return;
+        this.lastSeen = performance.now();
+        if (data.type === 'hb') return;
+        if (data.type === 'bye') {
+          this.handlePeerLost(this.isGuest() ? 'ホストが部屋を閉じました。' : 'ゲストが退出しました。');
+          return;
+        }
         this.onMessage(data);
       });
       conn.on('close', () => {
-        const wasConn = this.connected;
-        this.connected = false;
-        this.updatePill();
-        if (wasConn) {
-          this.setStatus('相手との接続が切断されました。', 'err');
-          setCommentary('⚠️ 相手との接続が切断されました。');
-          openModal('modal-pvp');
+        if (this.connected) {
+          this.handlePeerLost(this.isGuest() ? 'ホストとの接続が切れました。' : 'ゲストとの接続が切れました。');
         }
       });
       conn.on('error', () => {
-        this.setStatus('通信エラーが発生しました。再接続をお試しください。', 'err');
+        this.handlePeerLost('通信エラーにより切断されました。');
       });
     },
 
@@ -2007,6 +2053,11 @@
       this.setStatus(`部屋 [${code}] へ接続中…`);
       const peer = new Peer(undefined, { debug: 0 });
       this.peer = peer;
+      this.joinTimer = setTimeout(() => {
+        if (!this.connected && this.isGuest()) {
+          this.handlePeerLost(`部屋 [${code}] に接続できませんでした（ホストが不在か終了しています）。`);
+        }
+      }, 10000);
       peer.on('open', () => {
         const conn = peer.connect('vb3d-pvp-' + code, { reliable: true });
         this.wireConn(conn);
@@ -2073,9 +2124,7 @@
             const tmp = State.oppCourt[msg.a].slot;
             State.oppCourt[msg.a].slot = State.oppCourt[msg.b].slot;
             State.oppCourt[msg.b].slot = tmp;
-            playerMeshes.my.forEach(m => { m.userData.netPos = null; });
-          playerMeshes.opp.forEach(m => { m.userData.netPos = null; });
-          positionPlayersForPreServe(false);
+            positionPlayersForPreServe(false);
             this.broadcastSyncState(`赤チームがフリー配置を変更しました！`);
           }
         }
@@ -2204,6 +2253,8 @@
           if (coverTapSprite) coverTapSprite.visible = false;
           if (animState.digTimingGroup) animState.digTimingGroup.visible = false;
           if (animState.spikeTimingGroup) animState.spikeTimingGroup.visible = false;
+          playerMeshes.my.forEach(m => { m.userData.netPos = null; });
+          playerMeshes.opp.forEach(m => { m.userData.netPos = null; });
           if (msg.deadBall) animState.deadBall = { vx: msg.deadBall[0], vy: msg.deadBall[1], vz: msg.deadBall[2], bounces: 0 };
           State.scoreMy = msg.scoreMy;
           State.scoreOpp = msg.scoreOpp;
@@ -2225,6 +2276,7 @@
           const okBtn = document.getElementById('btn-event-ok');
           if (okBtn) okBtn.disabled = true;
         } else if (msg.type === 'pos') {
+          if (State.phase !== 'rally') return;
           if (Array.isArray(msg.my)) {
             msg.my.forEach((p, i) => {
               const m = playerMeshes.my[i];
@@ -4363,13 +4415,27 @@
       if (!m) return;
       const isServer = ((isMy ? State.serving === 'my' : State.serving === 'opp') && idx === serverIdx);
       const pos = isServer ? serveCoord : getSlotCoord(formKey, p.slot, isMy);
-      m.userData.targetPos.copy(pos);
-      m.userData.moveSpeed = baseMoveSpeedFor(p);
-      m.userData.curSpeed = 0;
-      m.userData.animPhase = 0;
-      m.userData.animType = 'none';
-      if (m.userData.bodyGroup) m.userData.bodyGroup.position.y = 0;
+      const ud = m.userData;
+      ud.netPos = null;
+      ud.targetPos.copy(pos);
+      ud.moveSpeed = baseMoveSpeedFor(p);
+      ud.curSpeed = 0;
+      ud.stridePhase = 0;
+      ud.animPhase = 0;
+      ud.animType = 'none';
+      if (ud.bodyGroup) ud.bodyGroup.position.y = 0;
+      if (ud.pelvisGroup) ud.pelvisGroup.rotation.set(0, 0, 0);
+      if (ud.torsoGroup) ud.torsoGroup.rotation.set(0, 0, 0);
+      if (ud.legL) ud.legL.rotation.set(0, 0, 0);
+      if (ud.legR) ud.legR.rotation.set(0, 0, 0);
+      if (ud.kneeL) ud.kneeL.rotation.set(0, 0, 0);
+      if (ud.kneeR) ud.kneeR.rotation.set(0, 0, 0);
+      if (ud.armL) ud.armL.rotation.set(0, 0, 0);
+      if (ud.armR) ud.armR.rotation.set(0, 0, 0);
+      if (ud.elbowL) ud.elbowL.rotation.set(0, 0, 0);
+      if (ud.elbowR) ud.elbowR.rotation.set(0, 0, 0);
       m.position.copy(pos);
+      m.rotation.y = isMy ? Math.PI : 0;
       m.userData.ring.material.color.setHex(0xfacc15);
       m.userData.ring.material.opacity = isServer ? 0.9 : 0.0;
     });
@@ -6887,7 +6953,7 @@
         }
       });
     };
-    if (Net.isGuest() && Net.connected) {
+    if (Net.isGuest() && Net.connected && State.phase === 'rally') {
       const applyRemotePos = (meshes) => {
         const driftAlpha = Math.min(0.28, rawDt * 4.5);
         meshes.forEach(m => {
@@ -7568,6 +7634,9 @@
     });
     document.getElementById('btn-pvp-close').addEventListener('click', () => closeModal('modal-pvp'));
     document.getElementById('pvp-pill').addEventListener('click', () => openModal('modal-pvp'));
+    window.addEventListener('pagehide', () => {
+      if (Net.connected) Net.send({ type: 'bye' });
+    });
 
     // Auto-open 1vs1 lobby if invited via ?room=CODE
     try {
